@@ -105,22 +105,22 @@ static void suica_draw_train_page_1(
     uint8_t current_arrow_bits = arrow_bits[model->animator_tick];
     canvas_draw_icon(
         canvas,
-        110,
+        113,
         19,
         (current_arrow_bits & 0b1000) ? &I_Suica_FilledArrowDown : &I_Suica_EmptyArrowDown);
     canvas_draw_icon(
         canvas,
-        110,
+        113,
         29,
         (current_arrow_bits & 0b0100) ? &I_Suica_FilledArrowDown : &I_Suica_EmptyArrowDown);
     canvas_draw_icon(
         canvas,
-        110,
+        113,
         39,
         (current_arrow_bits & 0b0010) ? &I_Suica_FilledArrowDown : &I_Suica_EmptyArrowDown);
     canvas_draw_icon(
         canvas,
-        110,
+        113,
         49,
         (current_arrow_bits & 0b0001) ? &I_Suica_FilledArrowDown : &I_Suica_EmptyArrowDown);
 
@@ -162,6 +162,9 @@ static void suica_draw_train_page_1(
         break;
     case SuicaAoimoriPageOneOnly:
         canvas_draw_icon(canvas, 3, 11, &I_Suica_AoimoriLogo);
+        break;
+    case SuicaETRPageOneOnly:
+        canvas_draw_icon(canvas, 0, 14, &I_Suica_ETRLogo);
         break;
     case SuicaRailwayTypeMax:
         canvas_draw_icon(canvas, 5, 11, &I_Suica_QuestionMarkSmall);
@@ -219,6 +222,9 @@ static void suica_draw_train_page_1(
             break;
         case SuicaAoimoriPageOneOnly:
             canvas_draw_icon(canvas, 3, 39, &I_Suica_AoimoriLogo);
+            break;
+        case SuicaETRPageOneOnly:
+            canvas_draw_icon(canvas, 0, 42, &I_Suica_ETRLogo);
             break;
         case SuicaRailwayTypeMax:
             canvas_draw_icon(canvas, 5, 39, &I_Suica_QuestionMarkSmall);
