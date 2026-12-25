@@ -365,7 +365,7 @@ static void
             32 + history.entry_line.logo_offset[1],
             AlignCenter,
             AlignBottom,
-            history.entry_station.jr_header);
+            furi_string_get_cstr(history.entry_station.jr_header));
         canvas_draw_rbox(canvas, 10, 34, 30, 20, 2);
         canvas_set_color(canvas, ColorBlack);
         canvas_set_font(canvas, FontBigNumbers);
@@ -540,7 +540,7 @@ static void
             33 + history.exit_line.logo_offset[1],
             AlignCenter,
             AlignBottom,
-            history.exit_station.jr_header);
+            furi_string_get_cstr(history.exit_station.jr_header));
         canvas_draw_rbox(canvas, 86, 22, 34, 34, 3);
         canvas_set_color(canvas, ColorBlack);
         canvas_set_font(canvas, FontBigNumbers);
