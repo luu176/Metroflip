@@ -9,13 +9,17 @@
 // The railway lines are in files/suica/AreaX/line_0xXX.txt, next to their stations.
 // Each line starts with a LINE row, and the station rows below it belong to it:
 //
-//   LINE,line name,company,line code,x,y
-//   line id,station id,line name,station name,station number,station code
+//   LINE,line name,company,line code,x,y,Japanese line name
+//   line id,station id,line name,station name,station number,station code,Japanese station name
 //
 // company is one of the names below. x and y nudge the line code or the logo on the
 // page 2 badge. A line whose stations are not all together needs its LINE row again.
 //
-// The last column of a station is its letter code (TYO for Tokyo), or 0 without one.
+// The Japanese names are optional, a ride without them is shown in English. Up to 6
+// characters of a line name and 10 of a station name fit. They can only use characters
+// that are in files/suica/fonts.
+//
+// The station code is its letter code (TYO for Tokyo), or 0 without one.
 // - JR Kyushu: used instead of the line code, because Kagoshima Main changes along the way
 // - Osaka Metro: the badge shape, 0 for a rectangle and 1 for a circle
 static const char* const suica_company_names[SuicaRailwayTypeMax] = {

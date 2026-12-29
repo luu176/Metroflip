@@ -44,11 +44,25 @@ typedef struct {
     const Icon* logo_icon;
 } Railway;
 
+// Pixels of a drawn text: the lowest bit of each byte is its leftmost pixel
+#define SUICA_JAPANESE_BYTES_PER_ROW  14
+#define SUICA_JAPANESE_LINE_HEIGHT    12
+#define SUICA_JAPANESE_STATION_HEIGHT 10
+
+// The Japanese names of one ride, drawn once when the entry is opened. This way only
+// the characters in use are read from the font on the SD card.
+typedef struct {
+    uint8_t line[SUICA_JAPANESE_LINE_HEIGHT * SUICA_JAPANESE_BYTES_PER_ROW];
+    uint8_t station[SUICA_JAPANESE_STATION_HEIGHT * SUICA_JAPANESE_BYTES_PER_ROW];
+} SuicaJapaneseNames;
+
 typedef struct {
     Railway entry_line;
     Station entry_station;
     Railway exit_line;
     Station exit_station;
+    SuicaJapaneseNames* entry_japanese; // NULL shows the English names
+    SuicaJapaneseNames* exit_japanese;
     uint8_t year;
     uint8_t month;
     uint8_t day;
@@ -78,4 +92,5 @@ typedef struct {
     const uint8_t* travel_history; // Owned by SuicaHistoryViewModel
     uint8_t entry_count;
     uint8_t row; // First visible row
+    bool japanese; // The language of this screen and the train rides
 } SuicaLogViewModel;

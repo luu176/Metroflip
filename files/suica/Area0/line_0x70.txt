@@ -1,3 +1,3 @@
-LINE,Kansai Airport,JRWest,S,-1,0
-0x70,0x22,Kansai Airport,Rinku Town,46,0
-0x70,0x24,Kansai Airport,Kansai Airport,47,0
+LINE,Kansai Airport,JRWest,S,-1,0,関西空港線
+0x70,0x22,Kansai Airport,Rinku Town,46,0,りんくうタウン
+0x70,0x24,Kansai Airport,Kansai Airport,47,0,関西空港

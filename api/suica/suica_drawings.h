@@ -18,9 +18,11 @@
 #define SERVICE_CODE_OCTOPUS_IN_LE  (0x0117U)
 #define BLOCK_COUNT                 1
 #define HISTORY_VIEW_PAGE_NUM       3
-#define SUICA_STATION_LIST_ROW_SIZE 96
+#define SUICA_STATION_LIST_ROW_SIZE 128
+#define SUICA_FONT_LINE             APP_ASSETS_PATH("suica/fonts/line.bin")
+#define SUICA_FONT_STATION          APP_ASSETS_PATH("suica/fonts/station.bin")
 #define SUICA_VIEW_LOG              100 // Lower ids belong to the main app
-#define SUICA_OSAKA_METRO_CIRCLE    "1" // Last CSV column, "0" is a rectangle
+#define SUICA_OSAKA_METRO_CIRCLE    "1" // Station code column, "0" is a rectangle
 
 #define TERMINAL_NULL                     0x02
 #define TERMINAL_FARE_ADJUST_MACHINE      0x03
@@ -86,8 +88,12 @@ typedef enum {
 } SuicaCustomEvent;
 
 // The logo, line and station of one ride. The exit is the same as the entry, moved down.
-static void
-    suica_draw_train_ride(Canvas* canvas, uint8_t y, const Railway* line, const Station* station) {
+static void suica_draw_train_ride(
+    Canvas* canvas,
+    uint8_t y,
+    const Railway* line,
+    const Station* station,
+    const SuicaJapaneseNames* japanese) {
     switch(line->type) {
     case SuicaKeikyu:
         canvas_draw_icon(canvas, 2, y + 11, &I_Suica_KeikyuLogo);
@@ -139,6 +145,22 @@ static void
     canvas_set_font(canvas, FontPrimary);
     if(line->type == SuicaMobile) {
         canvas_draw_str(canvas, 28, y + 28, "Mobile Suica");
+    } else if(japanese) {
+        // The station name ends 1 row above the dashed line, or at the edge of the screen
+        canvas_draw_xbm(
+            canvas,
+            26,
+            y + 12,
+            SUICA_JAPANESE_BYTES_PER_ROW * 8,
+            SUICA_JAPANESE_LINE_HEIGHT,
+            japanese->line);
+        canvas_draw_xbm(
+            canvas,
+            2,
+            y + 27,
+            SUICA_JAPANESE_BYTES_PER_ROW * 8,
+            SUICA_JAPANESE_STATION_HEIGHT,
+            japanese->station);
     } else {
         canvas_draw_str(canvas, 26, y + 23, line->long_name);
         canvas_set_font(canvas, FontSecondary);
@@ -184,11 +206,13 @@ static void suica_draw_train_page_1(
         49,
         (current_arrow_bits & 0b0001) ? &I_Suica_FilledArrowDown : &I_Suica_EmptyArrowDown);
 
-    suica_draw_train_ride(canvas, 0, &history.entry_line, &history.entry_station);
+    suica_draw_train_ride(
+        canvas, 0, &history.entry_line, &history.entry_station, history.entry_japanese);
 
     switch(history_type) {
     case SuicaHistoryTrain:
-        suica_draw_train_ride(canvas, 28, &history.exit_line, &history.exit_station);
+        suica_draw_train_ride(
+            canvas, 28, &history.exit_line, &history.exit_station, history.exit_japanese);
         break;
 
     case SuicaHistoryHappyBirthday:
@@ -1248,6 +1272,10 @@ static void suica_log_draw_callback(Canvas* canvas, void* _model) {
     for(uint8_t i = 0; i < SUICA_LOG_VISIBLE_ROWS && model->row + i < row_count; i++) {
         uint8_t row = model->row + i;
         uint8_t y = 8 + i * SUICA_LOG_ROW_HEIGHT;
+        if(row == 0 && model->japanese) {
+            canvas_draw_icon(canvas, 0, y - 8, &I_Suica_LogTitleJapanese);
+            continue;
+        }
         if(row == 0) {
             canvas_set_font(canvas, FontPrimary);
             canvas_draw_str(canvas, 0, y, "Japan Transit IC");
@@ -1258,9 +1286,15 @@ static void suica_log_draw_callback(Canvas* canvas, void* _model) {
         uint8_t entry_row = (row - 1) % SUICA_LOG_ROWS_PER_ENTRY;
         char text[8];
         if(entry_row == 0) {
-            snprintf(text, sizeof(text), "Log %02X:", entry);
             canvas_set_font(canvas, FontSecondary);
-            canvas_draw_str(canvas, 0, y, text);
+            if(model->japanese) {
+                snprintf(text, sizeof(text), "%02X:", entry);
+                canvas_draw_icon(canvas, 0, y - 8, &I_Suica_LogLabelJapanese);
+                canvas_draw_str(canvas, 43, y, text);
+            } else {
+                snprintf(text, sizeof(text), "Log %02X:", entry);
+                canvas_draw_str(canvas, 0, y, text);
+            }
             continue;
         }
 
@@ -1285,8 +1319,8 @@ static void suica_log_draw_callback(Canvas* canvas, void* _model) {
             row_count - SUICA_LOG_VISIBLE_ROWS + 1);
     }
     canvas_set_font(canvas, FontSecondary); // The buttons use the current font
-    elements_button_center(canvas, "Parse");
-    elements_button_right(canvas, "Exit");
+    canvas_draw_icon(canvas, 43, 52, &I_Suica_LanguageButton);
+    elements_button_right(canvas, "Parse");
 }
 
 static void suica_view_history_timer_callback(void* context) {

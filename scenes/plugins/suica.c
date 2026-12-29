@@ -64,6 +64,8 @@ static void suica_history_free(SuicaHistory* history) {
     if(history->entry_station.jr_header) furi_string_free(history->entry_station.jr_header);
     if(history->exit_station.name) furi_string_free(history->exit_station.name);
     if(history->exit_station.jr_header) furi_string_free(history->exit_station.jr_header);
+    free(history->entry_japanese);
+    free(history->exit_japanese);
     memset(history, 0, sizeof(SuicaHistory));
 }
 
@@ -176,12 +178,105 @@ static bool suica_parse_line_row(FuriString* line_row, const char* line_name, Ra
     return true;
 }
 
+/* Draws a text into pixels, for names the built-in fonts have no characters for.
+   A font file holds the number of characters and their codes in order (2 bytes each).
+   Then follows each character: its width (1 byte) and its rows (2 bytes each). */
+static bool suica_draw_japanese(
+    Storage* storage,
+    const char* font,
+    const char* text,
+    uint8_t* pixels,
+    uint8_t height) {
+    uint16_t count = 0;
+    uint16_t* codes = NULL;
+    File* file = storage_file_alloc(storage);
+    bool success = storage_file_open(file, font, FSAM_READ, FSOM_OPEN_EXISTING) &&
+                   storage_file_read(file, &count, sizeof(count)) == sizeof(count);
+    size_t codes_size = count * sizeof(uint16_t);
+    if(success) {
+        codes = malloc(codes_size);
+        success = storage_file_read(file, codes, codes_size) == codes_size;
+    }
+
+    uint8_t x = 0;
+    FuriStringUTF8State state = FuriStringUTF8StateStarting;
+    FuriStringUnicodeValue code = 0;
+    for(; success && *text; text++) {
+        furi_string_utf8_decode(*text, &state, &code);
+        if(state != FuriStringUTF8StateStarting) continue; // In the middle of a character
+
+        uint16_t index = 0;
+        uint16_t end = count;
+        while(index < end) {
+            uint16_t middle = (index + end) / 2;
+            if(codes[middle] < code) {
+                index = middle + 1;
+            } else {
+                end = middle;
+            }
+        }
+
+        uint8_t glyph[1 + 2 * SUICA_JAPANESE_LINE_HEIGHT];
+        size_t glyph_size = 1 + 2 * height;
+        success = index < count && codes[index] == code &&
+                  storage_file_seek(file, sizeof(count) + codes_size + index * glyph_size, true) &&
+                  storage_file_read(file, glyph, glyph_size) == glyph_size;
+        if(!success) break;
+
+        for(uint8_t row = 0; row < height; row++) {
+            uint16_t bits = glyph[1 + 2 * row] | (glyph[2 + 2 * row] << 8);
+            for(uint8_t i = 0; i < glyph[0] && x + i < SUICA_JAPANESE_BYTES_PER_ROW * 8; i++) {
+                if(bits & (1 << i)) {
+                    pixels[row * SUICA_JAPANESE_BYTES_PER_ROW + (x + i) / 8] |= 1 << ((x + i) % 8);
+                }
+            }
+        }
+        x = MIN(x + glyph[0], SUICA_JAPANESE_BYTES_PER_ROW * 8);
+    }
+
+    free(codes);
+    storage_file_close(file);
+    storage_file_free(file);
+    return success;
+}
+
+// Returns NULL if a name is missing or can't be drawn, the ride is then shown in English
+static SuicaJapaneseNames*
+    suica_japanese_names_alloc(Storage* storage, FuriString* line_row, const char* station_name) {
+    char fields[SUICA_STATION_LIST_ROW_SIZE];
+    strlcpy(fields, furi_string_get_cstr(line_row), sizeof(fields));
+    char* rest = fields;
+    for(uint8_t i = 0; i < 6; i++) {
+        suica_next_field(&rest);
+    }
+    const char* line_name = suica_next_field(&rest);
+    if(!*line_name || !*station_name) return NULL;
+
+    SuicaJapaneseNames* names = malloc(sizeof(SuicaJapaneseNames));
+    memset(names, 0, sizeof(SuicaJapaneseNames));
+    if(!suica_draw_japanese(
+           storage, SUICA_FONT_LINE, line_name, names->line, SUICA_JAPANESE_LINE_HEIGHT) ||
+       !suica_draw_japanese(
+           storage,
+           SUICA_FONT_STATION,
+           station_name,
+           names->station,
+           SUICA_JAPANESE_STATION_HEIGHT)) {
+        FURI_LOG_E(TAG, "No Japanese font or character for %s %s", line_name, station_name);
+        free(names);
+        return NULL;
+    }
+    return names;
+}
+
+// japanese is NULL when the names are only needed in English
 static void suica_parse_train_code(
     uint8_t line_code,
     uint8_t station_code,
     uint8_t area_code,
     Railway* railway,
-    Station* station) {
+    Station* station,
+    SuicaJapaneseNames** japanese) {
     suica_railway_set_unknown(railway);
     furi_string_set(station->name, "Unknown");
     furi_string_set(station->jr_header, "0");
@@ -201,6 +296,7 @@ static void suica_parse_train_code(
            stream, furi_string_get_cstr(file_name), FSAM_READ, FSOM_OPEN_EXISTING)) {
         while(stream_read_line(stream, row)) {
             if(furi_string_start_with_str(row, "LINE,")) {
+                furi_string_trim(row, "\r\n");
                 furi_string_set(line_row, row);
                 continue;
             }
@@ -208,7 +304,7 @@ static void suica_parse_train_code(
             // line + station match tells us which line it is.
             if(!furi_string_start_with(row, codes)) continue;
 
-            furi_string_trim(row, "\r\n"); // 0xD5,0x02,Keikyu Main,Shinagawa,1,0
+            furi_string_trim(row, "\r\n"); // 0xD5,0x02,Keikyu Main,Shinagawa,1,0,品川
             char fields[SUICA_STATION_LIST_ROW_SIZE];
             strlcpy(fields, furi_string_get_cstr(row), sizeof(fields));
             char* rest = fields;
@@ -219,6 +315,10 @@ static void suica_parse_train_code(
                 furi_string_set(station->name, suica_next_field(&rest)); // Shinagawa
                 station->station_number = atoi(suica_next_field(&rest)); // 1
                 furi_string_set(station->jr_header, suica_next_field(&rest)); // 0
+                if(japanese) {
+                    *japanese = suica_japanese_names_alloc(
+                        storage, line_row, suica_next_field(&rest)); // 品川
+                }
             }
             break;
         }
@@ -239,7 +339,7 @@ static void suica_parse_train_code(
 
 /* Works on a history that is not shared with the draw callback yet, because
    the station lookups read the SD card and must not run under the model lock. */
-static void suica_parse(const uint8_t* current_block, SuicaHistory* history) {
+static void suica_parse(const uint8_t* current_block, SuicaHistory* history, bool japanese) {
     /* Reset per-entry fields so an entry whose terminal code we don't handle
        doesn't inherit the type/time/shop of the previously viewed entry. */
     history->history_type = SuicaHistoryNull;
@@ -277,13 +377,23 @@ static void suica_parse(const uint8_t* current_block, SuicaHistory* history) {
         uint8_t exit_area = (current_block[15] & 0x30) >> 4; // 0x30 = 00110000
 
         suica_parse_train_code(
-            entry_line, entry_station, entry_area, &history->entry_line, &history->entry_station);
+            entry_line,
+            entry_station,
+            entry_area,
+            &history->entry_line,
+            &history->entry_station,
+            japanese ? &history->entry_japanese : NULL);
 
         // 13 & 14 are the transaction number, high byte first. Number 1 is the
         // card being issued, which has a place of sale but no exit station.
         if(current_block[13] != 0x00 || current_block[14] != 0x01) {
             suica_parse_train_code(
-                exit_line, exit_station, exit_area, &history->exit_line, &history->exit_station);
+                exit_line,
+                exit_station,
+                exit_area,
+                &history->exit_line,
+                &history->exit_station,
+                japanese ? &history->exit_japanese : NULL);
         }
 
         if(((uint8_t)current_block[4] + (uint8_t)current_block[5]) != 0) {
@@ -393,7 +503,13 @@ static void suica_show_entry(Metroflip* app, int8_t step) {
 
     SuicaHistory history;
     suica_history_initialize(&history);
-    suica_parse(block, &history);
+    bool japanese = false;
+    with_view_model(
+        app->suica_context->view_log,
+        SuicaLogViewModel * log_model,
+        { japanese = log_model->japanese; },
+        false);
+    suica_parse(block, &history, japanese);
 
     model = view_get_model(view);
     SuicaHistory old_history = model->history;
@@ -402,6 +518,14 @@ static void suica_show_entry(Metroflip* app, int8_t step) {
     view_commit_model(view, true);
 
     suica_history_free(&old_history);
+}
+
+static void suica_switch_language(Metroflip* app) {
+    with_view_model(
+        app->suica_context->view_log,
+        SuicaLogViewModel * model,
+        { model->japanese = !model->japanese; },
+        true);
 }
 
 static void suica_show_log(Metroflip* app) {
@@ -422,6 +546,7 @@ static void suica_show_log(Metroflip* app) {
             model->travel_history = travel_history;
             model->entry_count = entry_count;
             model->row = 0;
+            model->japanese = false;
         },
         false);
     view_dispatcher_switch_to_view(app->view_dispatcher, SUICA_VIEW_LOG);
@@ -451,19 +576,12 @@ static bool suica_log_input_callback(InputEvent* event, void* context) {
             true);
         return true;
     case InputKeyOk:
+        if(event->type == InputTypeShort) suica_switch_language(app);
+        return true;
+    case InputKeyRight:
         if(event->type == InputTypeShort) {
             suica_show_entry(app, 0);
             view_dispatcher_switch_to_view(app->view_dispatcher, MetroflipViewCanvas);
-        }
-        return true;
-    case InputKeyRight:
-        // Leaving unloads this plugin, so it has to wait until this function has returned.
-        // The event loop then does the same as for the Back button.
-        if(event->type == InputTypeShort) {
-            furi_event_loop_pend_callback(
-                view_dispatcher_get_event_loop(app->view_dispatcher),
-                (FuriEventLoopPendingCallback)(void*)scene_manager_handle_back_event,
-                app->scene_manager);
         }
         return true;
     default:
@@ -575,6 +693,13 @@ static bool suica_history_input_callback(InputEvent* event, void* context) {
         }
         case InputKeyRight: {
             suica_show_entry(app, 1);
+            break;
+        }
+        case InputKeyOk: {
+            if(event->type == InputTypeShort) {
+                suica_switch_language(app);
+                suica_show_entry(app, 0);
+            }
             break;
         }
         case InputKeyUp: {
