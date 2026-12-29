@@ -33,7 +33,7 @@ LINE,Utsunomiya,JREast,JU,0,0
 0x02,0x1C,Utsunomiya,Higashi-Omiya,9,0
 0x02,0x1E,Utsunomiya,Hasuda,10,0
 0x02,0x20,Utsunomiya,Shiraoka,11,0
-0x02,0x21,Utsunomiya,Shin-Shiraaka,12,0
+0x02,0x21,Utsunomiya,Shin-Shiraoka,12,0
 0x02,0x22,Utsunomiya,Kuki,13,0
 0x02,0x23,Utsunomiya,Higashi-Washinomiya,14,0
 0x02,0x24,Utsunomiya,Kurihashi,15,0
@@ -156,7 +156,7 @@ LINE,Aoimori,AoimoriPageOneOnly,,0,0
 0x02,0xC8,Aoimori,Ottomo,0,0
 0x02,0xC9,Aoimori,Chibiki,0,0
 0x02,0xCB,Aoimori,Noheji,0,0
-0x02,0xCC,Aoimori,KariBasawa,0,0
+0x02,0xCC,Aoimori,Karibasawa,0,0
 0x02,0xCD,Aoimori,Shimizugawa,0,0
 0x02,0xCE,Aoimori,Kominato,0,0
 0x02,0xD0,Aoimori,Nishi-Hiranai,0,0

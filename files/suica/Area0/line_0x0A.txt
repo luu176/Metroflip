@@ -18,7 +18,7 @@ LINE,Kobe,JRWest,A,0,0
 0x0A,0x1B,Kobe,Hoden,80,0
 0x0A,0x1D,Kobe,Sone,81,0
 0x0A,0x1E,Kobe,Himeji Bessho,82,0
-0x0A,0x1F,Kobe,Ochaku,83,0
+0x0A,0x1F,Kobe,Gochaku,83,0
 0x0A,0x20,Kobe,Higashi-Himeji,84,0
 0x0A,0x21,Kobe,Himeji,85,0
 
@@ -34,7 +34,7 @@ LINE,San'yo Main,JRWest,A,0,0
 LINE,San'yo MI-OY,JRWest,S,-1,0
 0x0A,0x2D,San'yo MI-OY,Mitsuishi,11,0
 0x0A,0x2E,San'yo MI-OY,Yoshinaga,10,0
-0x0A,0x2F,San'yo MI-OY,Waki,9,0
+0x0A,0x2F,San'yo MI-OY,Wake,9,0
 0x0A,0x30,San'yo MI-OY,Kumayama,8,0
 0x0A,0x32,San'yo MI-OY,Mantomi,7,0
 0x0A,0x34,San'yo MI-OY,Seto,6,0
@@ -81,13 +81,13 @@ LINE,San'yo IZ-HS,JRWest,G,-1,0
 0x0A,0x60,San'yo IZ-HS,Seno,7,0
 0x0A,0x61,San'yo IZ-HS,Nakanohigashi,6,0
 0x0A,0x62,San'yo IZ-HS,Aki-Nakano,5,0
-0x0A,0x64,San'yo IZ-HS,Kaitashi,4,0
+0x0A,0x64,San'yo IZ-HS,Kaitaichi,4,0
 0x0A,0x65,San'yo IZ-HS,Mukainada,3,0
 0x0A,0x66,San'yo IZ-HS,Tenjingawa,2,0
 0x0A,0x67,San'yo IZ-HS,Hiroshima,1,0
 
 LINE,San'yo HS-IK,JRWest,R,0,0
-0x0A,0x68,San'yo HS-IK,Yokokawa,3,0
+0x0A,0x68,San'yo HS-IK,Yokogawa,3,0
 0x0A,0x69,San'yo HS-IK,Nishi-Hiroshima,4,0
 0x0A,0x6B,San'yo HS-IK,Shin-Inokuchi,5,0
 0x0A,0x6C,San'yo HS-IK,Itsukaichi,6,0

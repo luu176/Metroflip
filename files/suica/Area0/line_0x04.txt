@@ -30,8 +30,9 @@ LINE,Shin'etsu Main,JRPageOneOnly,,0,0
 0x04,0x22,Shin'etsu Main,Yokokawa,0,0
 
 LINE,Shinetsu Main,JREast,SE,0,0
-0x04,0x34,Shinetsu Main,Shinonoi,9,0
-0x04,0x35,Shinetsu Main,Imai,10,0
+0x04,0x35,Shinetsu Main,Shinonoi,9,0
+# Imai's code is a guess, no list has it
+0x04,0x34,Shinetsu Main,Imai?,10,0
 0x04,0x36,Shinetsu Main,Kawanakajima,11,0
 0x04,0x37,Shinetsu Main,Amori,12,0
 0x04,0x38,Shinetsu Main,Nagano,13,0

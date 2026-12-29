@@ -4,4 +4,4 @@ LINE,Keikyu Airport,Keikyu,KK,0,0
 0xD6,0x03,Keikyu Airport,Otorii,13,0
 0xD6,0x04,Keikyu Airport,Anamori-Inari,14,0
 0xD6,0x05,Keikyu Airport,Tenkubashi,15,0
-0xD6,0x06,Keikyu Airport,Haneda-Airport,16,0
+0xD6,0x06,Keikyu Airport,Haneda Airport T3,16,0

@@ -1,7 +1,7 @@
 LINE,Oimachi,Tokyu,OM,0,0
 0xD0,0x02,Oimachi,Oimachi,1,0
 0xD0,0x03,Oimachi,Shimo-shimmei,2,0
-0xD0,0x04,Oimachi,Tokoshi-koen,3,0
+0xD0,0x04,Oimachi,Togoshi-koen,3,0
 0xD0,0x05,Oimachi,Nakanobu,4,0
 0xD0,0x06,Oimachi,Ebara-machi,5,0
 0xD0,0x07,Oimachi,Hatanodai,6,0
@@ -33,6 +33,6 @@ LINE,Den-en-toshi,Tokyu,DT,0,0
 0xD0,0x35,Den-en-toshi,Nagatsuta,22,0
 0xD0,0x37,Den-en-toshi,Tsukushino,23,0
 0xD0,0x39,Den-en-toshi,Suzukakedai,24,0
-0xD0,0x3B,Den-en-toshi,Minami-machida,25,0
+0xD0,0x3B,Den-en-toshi,Minami-machida GB Park,25,0
 0xD0,0x3D,Den-en-toshi,Tsukimino,26,0
 0xD0,0x3F,Den-en-toshi,Chuo-rinkan,27,0

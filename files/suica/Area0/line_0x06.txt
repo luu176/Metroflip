@@ -1,5 +1,5 @@
 LINE,Kagoshima Main,JRKyushu,,0,0
-0x06,0x01,Kagoshima Main,Monjiko,31,JA
+0x06,0x01,Kagoshima Main,Mojiko,31,JA
 0x06,0x02,Kagoshima Main,Komorie,30,JA
 0x06,0x03,Kagoshima Main,Moji,29,JA
 0x06,0x04,Kagoshima Main,Kitakyushu Freight,0,JA
@@ -72,7 +72,7 @@ LINE,Kagoshima,JRPageOneOnly,,0,0
 0x06,0x62,Kagoshima,Sojodaigakumae,0,0
 0x06,0x63,Kagoshima,Kamikumamoto,0,0
 0x06,0x65,Kagoshima,Kumamoto,0,0
-0x06,0x67,Kagoshima,Kawajiri,0,0
+0x06,0x67,Kagoshima,Kawashiri,0,0
 0x06,0x68,Kagoshima,Uto,0,0
 0x06,0x6C,Kagoshima,Ogawa,0,0
 0x06,0x71,Kagoshima,Shinyatsushiro,0,0

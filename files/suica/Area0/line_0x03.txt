@@ -41,7 +41,7 @@ LINE,Chuo Main,JREast,CO,0,0
 0x03,0x3D,Chuo Main,Higashi-Yamanashi,38,0
 0x03,0x3E,Chuo Main,Yamanashishi,39,0
 0x03,0x40,Chuo Main,Kasugaicho,40,0
-0x03,0x41,Chuo Main,Izawa-onsen,41,0
+0x03,0x41,Chuo Main,Isawa-onsen,41,0
 0x03,0x42,Chuo Main,Sakaori,42,0
 0x03,0x43,Chuo Main,Kofu,43,0
 0x03,0x45,Chuo Main,Ryuo,44,0

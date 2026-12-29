@@ -1,5 +1,5 @@
 LINE,#6 Sakaisuji,OsakaMetro,K,0,0
-0x86,0x1A,#6 Sakaisuji,Tenjinbashisuji 6-chome,11,0
+0x86,0x1A,#6 Sakaisuji,Tenjimbashisuji 6-chome,11,0
 0x86,0x1C,#6 Sakaisuji,Ogimachi,12,0
 0x86,0x1E,#6 Sakaisuji,Minamimorimachi,13,0
 0x86,0x20,#6 Sakaisuji,Kitahama,14,0

@@ -4,5 +4,5 @@ LINE,Seto-Ohashi,JRWest,M,-1,0
 0x1F,0x44,Seto-Ohashi,Senoo,4,0
 0x1F,0x46,Seto-Ohashi,Bitchu-Mishima,5,0
 0x1F,0x47,Seto-Ohashi,Hayashima,6,0
-0x1F,0x48,Seto-Ohashi,Kukuhara,7,0
+0x1F,0x48,Seto-Ohashi,Kuguhara,7,0
 0x1F,0x49,Seto-Ohashi,Chayamachi,8,0

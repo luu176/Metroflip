@@ -9,7 +9,7 @@ LINE,#7 Nagahori T-R,OsakaMetro,N,0,0
 0x87,0x11,#7 Nagahori T-R,Morinomiya,20,0
 0x87,0x12,#7 Nagahori T-R,Tamatsukuri,19,0
 0x87,0x14,#7 Nagahori T-R,Tanimachi 6-chome,18,0
-0x87,0x15,#7 Nagahori T-R,Matsuyacho,17,0
+0x87,0x15,#7 Nagahori T-R,Matsuyamachi,17,0
 0x87,0x16,#7 Nagahori T-R,Nagahoribashi,16,0
 0x87,0x17,#7 Nagahori T-R,Shinsaibashi,15,0
 0x87,0x19,#7 Nagahori T-R,Nishiohashi,14,0
