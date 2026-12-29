@@ -358,8 +358,7 @@ static void suica_parse(const uint8_t* current_block, SuicaHistory* history, boo
     history->history_type = SuicaHistoryNull;
     history->hour = 0;
     history->minute = 0;
-    history->shop_code[0] = 0;
-    history->shop_code[1] = 0;
+    memset(history->terminal_id, 0, sizeof(history->terminal_id));
 
     if(((uint8_t)current_block[4] + (uint8_t)current_block[5]) != 0) {
         history->year = ((uint8_t)current_block[4] & 0xFE) >> 1;
@@ -372,7 +371,6 @@ static void suica_parse(const uint8_t* current_block, SuicaHistory* history, boo
         history->day = 0;
     }
     history->balance = ((uint16_t)current_block[11] << 8) | (uint16_t)current_block[10];
-    history->area_code = current_block[15];
     if((uint8_t)current_block[0] >= TERMINAL_FARE_ADJUST_MACHINE &&
        (uint8_t)current_block[0] <= TERMINAL_IN_CAR_MACHINE &&
        (uint8_t)current_block[0] != TERMINAL_BUS) {
@@ -432,20 +430,21 @@ static void suica_parse(const uint8_t* current_block, SuicaHistory* history, boo
             history->history_type = SuicaHistoryBus;
             history->bus_line_code[0] = current_block[6];
             history->bus_line_code[1] = current_block[7];
-            history->shop_code[0] = current_block[8];
-            history->shop_code[1] = current_block[9];
+            history->bus_stop_code[0] = current_block[8];
+            history->bus_stop_code[1] = current_block[9];
             break;
         case TERMINAL_POS:
         case TERMINAL_VENDING_MACHINE:
-            // 6 & 7 are hour and minute
+            // 6 to 9 are hour (5 bits), minute (6 bits) and terminal number (21 bits)
             history->history_type = ((uint8_t)current_block[0] == TERMINAL_POS) ?
                                         SuicaHistoryPosAndTaxi :
                                         SuicaHistoryVendingMachine;
             history->hour = ((uint8_t)current_block[6] & 0xF8) >> 3;
             history->minute = (((uint8_t)current_block[6] & 0x07) << 3) |
                               (((uint8_t)current_block[7] & 0xE0) >> 5);
-            history->shop_code[0] = current_block[8];
-            history->shop_code[1] = current_block[9];
+            history->terminal_id[0] = current_block[7] & 0x1F;
+            history->terminal_id[1] = current_block[8];
+            history->terminal_id[2] = current_block[9];
             break;
         case TERMINAL_MOBILE_PHONE:
             break;

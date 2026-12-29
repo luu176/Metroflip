@@ -661,7 +661,11 @@ static void suica_draw_vending_machine_page_1(
         canvas_draw_icon(canvas, 119, 25, &I_Suica_ShopPin);
     }
     furi_string_printf(
-        buffer, "%01d:%03d:%03d", history.area_code, history.shop_code[0], history.shop_code[1]);
+        buffer,
+        "%02X:%02X:%02X",
+        history.terminal_id[0],
+        history.terminal_id[1],
+        history.terminal_id[2]);
     canvas_set_font(canvas, FontKeyboard);
     canvas_draw_str(canvas, 75, 45, furi_string_get_cstr(buffer));
 
@@ -793,7 +797,11 @@ static void
         canvas_draw_icon(canvas, 104, 25, &I_Suica_ShopPin);
     }
     furi_string_printf(
-        buffer, "%01d:%03d:%03d", history.area_code, history.shop_code[0], history.shop_code[1]);
+        buffer,
+        "%02X:%02X:%02X",
+        history.terminal_id[0],
+        history.terminal_id[1],
+        history.terminal_id[2]);
     canvas_set_font(canvas, FontKeyboard);
     canvas_draw_str(canvas, 75, 45, furi_string_get_cstr(buffer));
 
@@ -1076,7 +1084,8 @@ static void suica_draw_bus_page(Canvas* canvas, SuicaHistory history, bool japan
         furi_string_printf(
             buffer, "0x%02X%02X", history.bus_line_code[0], history.bus_line_code[1]);
         canvas_draw_str(canvas, 36, 35, furi_string_get_cstr(buffer));
-        furi_string_printf(buffer, "0x%02X%02X", history.shop_code[0], history.shop_code[1]);
+        furi_string_printf(
+            buffer, "0x%02X%02X", history.bus_stop_code[0], history.bus_stop_code[1]);
         canvas_draw_str(canvas, 36, 47, furi_string_get_cstr(buffer));
         furi_string_free(buffer);
         return;
@@ -1087,7 +1096,8 @@ static void suica_draw_bus_page(Canvas* canvas, SuicaHistory history, bool japan
     furi_string_printf(
         buffer, "Line: 0x%02X%02X", history.bus_line_code[0], history.bus_line_code[1]);
     canvas_draw_str(canvas, 2, 35, furi_string_get_cstr(buffer));
-    furi_string_printf(buffer, "Stop: 0x%02X%02X", history.shop_code[0], history.shop_code[1]);
+    furi_string_printf(
+        buffer, "Stop: 0x%02X%02X", history.bus_stop_code[0], history.bus_stop_code[1]);
     canvas_draw_str(canvas, 2, 47, furi_string_get_cstr(buffer));
     furi_string_free(buffer);
 }

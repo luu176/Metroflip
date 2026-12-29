@@ -70,11 +70,11 @@ typedef struct {
     uint8_t minute;
     uint16_t balance;
     uint8_t history_type;
-    uint8_t area_code;
     uint16_t previous_balance;
     uint16_t balance_change;
     SuicaBalanceChangeSign balance_sign;
-    uint8_t shop_code[2];
+    uint8_t terminal_id[3]; // Store and machine, 21 bits
+    uint8_t bus_stop_code[2];
     uint8_t bus_line_code[2];
 } SuicaHistory;
 
