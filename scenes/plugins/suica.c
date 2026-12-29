@@ -128,7 +128,8 @@ static void suica_parse_train_code(
     SuicaTrainRideType ride_type,
     SuicaHistory* history) {
     Storage* storage = furi_record_open(RECORD_STORAGE);
-    Stream* stream = file_stream_alloc(storage);
+    // Buffered, because reading line by line costs several SD card requests per line
+    Stream* stream = buffered_file_stream_alloc(storage);
 
     FuriString* line = furi_string_alloc();
     FuriString* line_and_station_code_str = furi_string_alloc();
@@ -150,7 +151,8 @@ static void suica_parse_train_code(
 
     furi_string_printf(
         file_name, "%sArea%01X/line_0x%02X.txt", SUICA_STATION_LIST_PATH, area_code, line_code);
-    if(file_stream_open(stream, furi_string_get_cstr(file_name), FSAM_READ, FSOM_OPEN_EXISTING)) {
+    if(buffered_file_stream_open(
+           stream, furi_string_get_cstr(file_name), FSAM_READ, FSOM_OPEN_EXISTING)) {
         while(!station_found && stream_read_line(stream, line)) {
             // file is in csv format: station_group_id,station_id,station_sub_id,station_name
             // search for the station
@@ -240,7 +242,7 @@ static void suica_parse_train_code(
     furi_string_free(station_JR_header_candidate);
     furi_string_free(file_name);
 
-    file_stream_close(stream);
+    buffered_file_stream_close(stream);
     stream_free(stream);
     furi_record_close(RECORD_STORAGE);
 }

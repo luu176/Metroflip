@@ -1,5 +1,5 @@
 #include <toolbox/stream/stream.h>
-#include <toolbox/stream/file_stream.h>
+#include <toolbox/stream/buffered_file_stream.h>
 #include "metroflip_i.h"
 #include <flipper_application.h>
 #include "../metroflip/metroflip_api.h"
