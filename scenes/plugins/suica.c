@@ -240,16 +240,22 @@ static bool suica_draw_japanese(
     return success;
 }
 
-// Returns NULL if a name is missing or can't be drawn, the ride is then shown in English
-static SuicaJapaneseNames*
-    suica_japanese_names_alloc(Storage* storage, FuriString* line_row, const char* station_name) {
+// The last column of a LINE row, empty if it has none
+static void suica_get_japanese_line_name(FuriString* line_row, char* name, size_t size) {
     char fields[SUICA_STATION_LIST_ROW_SIZE];
     strlcpy(fields, furi_string_get_cstr(line_row), sizeof(fields));
     char* rest = fields;
     for(uint8_t i = 0; i < 6; i++) {
         suica_next_field(&rest);
     }
-    const char* line_name = suica_next_field(&rest);
+    strlcpy(name, suica_next_field(&rest), size);
+}
+
+// Returns NULL if a name is missing or can't be drawn, the ride is then shown in English
+static SuicaJapaneseNames* suica_japanese_names_alloc(
+    Storage* storage,
+    const char* line_name,
+    const char* station_name) {
     if(!*line_name || !*station_name) return NULL;
 
     SuicaJapaneseNames* names = malloc(sizeof(SuicaJapaneseNames));
@@ -316,8 +322,11 @@ static void suica_parse_train_code(
                 station->station_number = atoi(suica_next_field(&rest)); // 1
                 furi_string_set(station->jr_header, suica_next_field(&rest)); // 0
                 if(japanese) {
+                    char japanese_line_name[SUICA_JAPANESE_NAME_SIZE];
+                    suica_get_japanese_line_name(
+                        line_row, japanese_line_name, sizeof(japanese_line_name));
                     *japanese = suica_japanese_names_alloc(
-                        storage, line_row, suica_next_field(&rest)); // 品川
+                        storage, japanese_line_name, suica_next_field(&rest)); // 品川
                 }
             }
             break;
@@ -325,6 +334,10 @@ static void suica_parse_train_code(
     } else {
         FURI_LOG_E(
             TAG, "Failed to open stations list text file: %s", furi_string_get_cstr(file_name));
+    }
+
+    if(japanese && railway->type == SuicaRailwayTypeMax) {
+        *japanese = suica_japanese_names_alloc(storage, "不明", "不明"); // Unknown
     }
 
     furi_string_free(row);
@@ -514,6 +527,7 @@ static void suica_show_entry(Metroflip* app, int8_t step) {
     model = view_get_model(view);
     SuicaHistory old_history = model->history;
     model->history = history;
+    model->japanese = japanese;
     model->entry = entry;
     view_commit_model(view, true);
 
@@ -546,7 +560,7 @@ static void suica_show_log(Metroflip* app) {
             model->travel_history = travel_history;
             model->entry_count = entry_count;
             model->row = 0;
-            model->japanese = false;
+            model->japanese = true;
         },
         false);
     view_dispatcher_switch_to_view(app->view_dispatcher, SUICA_VIEW_LOG);

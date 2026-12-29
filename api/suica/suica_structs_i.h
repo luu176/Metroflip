@@ -86,11 +86,12 @@ typedef struct {
     size_t capacity; // Allocated capacity
     uint8_t animator_tick; // Counter for the animations
     SuicaHistory history; // Current history entry
+    bool japanese; // The language of the current history entry
 } SuicaHistoryViewModel;
 
 typedef struct {
     const uint8_t* travel_history; // Owned by SuicaHistoryViewModel
     uint8_t entry_count;
     uint8_t row; // First visible row
-    bool japanese; // The language of this screen and the train rides
+    bool japanese; // The language of this screen and of the next entry to open
 } SuicaLogViewModel;
