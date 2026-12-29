@@ -575,11 +575,11 @@ static void
         canvas_draw_str_aligned(
             canvas,
             103 + history.exit_line.logo_offset[0],
-            33 + history.exit_line.logo_offset[1],
+            32 + history.exit_line.logo_offset[1],
             AlignCenter,
             AlignBottom,
             furi_string_get_cstr(history.exit_station.jr_header));
-        canvas_draw_rbox(canvas, 86, 22, 34, 34, 3);
+        canvas_draw_rbox(canvas, 88, 34, 30, 20, 2);
         canvas_set_color(canvas, ColorBlack);
         canvas_set_font(canvas, FontBigNumbers);
         furi_string_printf(buffer, "%02d", history.exit_station.station_number);
