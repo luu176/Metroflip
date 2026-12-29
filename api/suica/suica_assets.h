@@ -138,6 +138,7 @@ static const Railway RailwaysList[] = {
 
     // ----------------Area Code = 0b10----------------
     // Osaka Metro Company SuicaOsakaMetro
+    // station.jr_header (last CSV column) is the badge shape: 0 rectangle, 1 circle
     {0x81, {0, 0}, "#1 Midosuji", 20, SuicaOsakaMetro, "M", 0},
     {0x82, {0, 0}, "#2 Tanimachi", 26, SuicaOsakaMetro, "T", 0},
     {0x83, {0, 0}, "#3 Yotsubashi", 11, SuicaOsakaMetro, "Y", 0},

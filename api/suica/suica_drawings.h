@@ -17,6 +17,7 @@
 #define SERVICE_CODE_OCTOPUS_IN_LE  (0x0117U)
 #define BLOCK_COUNT                 1
 #define HISTORY_VIEW_PAGE_NUM       3
+#define SUICA_OSAKA_METRO_CIRCLE    "1" // Last CSV column, "0" is a rectangle
 
 #define TERMINAL_NULL                     0x02
 #define TERMINAL_FARE_ADJUST_MACHINE      0x03
@@ -275,6 +276,40 @@ static void suica_draw_train_page_1(
     }
 }
 
+// Follows the Osaka Metro route map: a rectangle for Osaka Metro's own stations,
+// a circle for the stations its trains reach on other companies' tracks.
+static void suica_draw_osaka_metro_badge(
+    Canvas* canvas,
+    uint8_t center_x,
+    const Railway* line,
+    const Station* station) {
+    FuriString* buffer = furi_string_alloc();
+    canvas_set_font(canvas, FontPrimary);
+
+    if(furi_string_equal_str(station->jr_header, SUICA_OSAKA_METRO_CIRCLE)) {
+        canvas_draw_disc(canvas, center_x, 38, 20);
+        canvas_set_color(canvas, ColorWhite);
+        canvas_draw_disc(canvas, center_x, 38, 18);
+        canvas_set_color(canvas, ColorBlack);
+        furi_string_printf(buffer, "%s%02d", line->short_name, station->station_number);
+        canvas_draw_str_aligned(
+            canvas, center_x, 42, AlignCenter, AlignBottom, furi_string_get_cstr(buffer));
+    } else {
+        // Two 20x20 squares, the letter in the left one and the number in the right one
+        canvas_draw_box(canvas, center_x - 20, 28, 40, 20);
+        canvas_set_color(canvas, ColorWhite);
+        canvas_draw_str_aligned(
+            canvas, center_x - 10, 42, AlignCenter, AlignBottom, line->short_name);
+        furi_string_printf(buffer, "%02d", station->station_number);
+        // The digit 1 starts with an empty column, which would push 10 to 19 off center
+        uint8_t number_x = center_x + 10 - (station->station_number / 10 == 1 ? 1 : 0);
+        canvas_draw_str_aligned(
+            canvas, number_x, 42, AlignCenter, AlignBottom, furi_string_get_cstr(buffer));
+        canvas_set_color(canvas, ColorBlack);
+    }
+    furi_string_free(buffer);
+}
+
 static void
     suica_draw_train_page_2(Canvas* canvas, SuicaHistory history, SuicaHistoryViewModel* model) {
     FuriString* buffer = furi_string_alloc();
@@ -441,6 +476,9 @@ static void
         furi_string_printf(buffer, "%02d", history.entry_station.station_number);
         canvas_draw_str(canvas, 14, 51, furi_string_get_cstr(buffer));
         canvas_set_color(canvas, ColorBlack);
+        break;
+    case SuicaOsakaMetro:
+        suica_draw_osaka_metro_badge(canvas, 24, &history.entry_line, &history.entry_station);
         break;
     case SuicaJRPageOneOnly:
     case SuicaAoimoriPageOneOnly:
@@ -616,6 +654,9 @@ static void
         furi_string_printf(buffer, "%02d", history.exit_station.station_number);
         canvas_draw_str(canvas, 92, 51, furi_string_get_cstr(buffer));
         canvas_set_color(canvas, ColorBlack);
+        break;
+    case SuicaOsakaMetro:
+        suica_draw_osaka_metro_badge(canvas, 103, &history.exit_line, &history.exit_station);
         break;
     case SuicaJRPageOneOnly:
     case SuicaAoimoriPageOneOnly:
