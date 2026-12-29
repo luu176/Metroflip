@@ -858,63 +858,84 @@ static void suica_draw_vending_machine_page_1(
     furi_string_free(buffer);
 }
 
+// One sprite of an animation, drawn at x, y from frame "first" to frame "last".
+// Frames count from 1. Later rows are drawn on top, ColorWhite erases.
+typedef struct {
+    const Icon* icon;
+    uint8_t x;
+    uint8_t y;
+    uint8_t first;
+    uint8_t last;
+    Color color;
+} SuicaSprite;
+
+static void suica_draw_sprites(
+    Canvas* canvas,
+    const SuicaSprite* sprites,
+    size_t sprite_count,
+    uint8_t frame) {
+    for(size_t i = 0; i < sprite_count; i++) {
+        const SuicaSprite* sprite = &sprites[i];
+        if(frame < sprite->first || frame > sprite->last) continue;
+        canvas_set_color(canvas, sprite->color);
+        canvas_draw_icon(canvas, sprite->x, sprite->y, sprite->icon);
+    }
+    canvas_set_color(canvas, ColorBlack);
+}
+
+#define SUICA_VENDING_PAGE_2_FRAMES 14
+#define SUICA_BUBBLE_FRAMES         7
+
+static const SuicaSprite suica_vending_page_2[] = {
+    {&I_Suica_VendingPage2Background, 0, 10, 1, SUICA_BUBBLE_FRAMES, ColorBlack},
+
+    // Bubble rising on the left
+    {&I_Suica_VendingBubbleSmall, 13, 46, 1, 1, ColorWhite},
+    {&I_Suica_VendingBubbleSmall, 11, 43, 2, 2, ColorWhite},
+    {&I_Suica_VendingBubbleSmall, 13, 41, 3, 3, ColorWhite},
+    {&I_Suica_VendingBubbleLeft1, 12, 40, 4, 4, ColorWhite},
+    {&I_Suica_VendingBubbleLeft2, 11, 38, 5, 5, ColorWhite},
+    {&I_Suica_VendingBubbleLeft3, 12, 37, 6, 6, ColorWhite},
+    {&I_Suica_VendingBubbleLeft4, 14, 37, 7, 7, ColorWhite},
+
+    // Bubbles rising on the right, they join and reach the top in frames 1 to 3
+    {&I_Suica_VendingBubbleSmall, 23, 44, 4, 4, ColorWhite},
+    {&I_Suica_VendingBubbleSmall, 25, 47, 4, 4, ColorWhite},
+    {&I_Suica_VendingBubbleSmall, 24, 42, 5, 5, ColorWhite},
+    {&I_Suica_VendingBubbleSmall, 25, 43, 5, 5, ColorWhite},
+    {&I_Suica_VendingBubbleRight1, 26, 41, 6, 6, ColorWhite},
+    {&I_Suica_VendingBubbleRight2, 25, 39, 7, 7, ColorWhite},
+    {&I_Suica_VendingBubbleRight3, 23, 37, 1, 1, ColorWhite},
+    {&I_Suica_VendingBubbleRight4, 22, 37, 2, 2, ColorWhite},
+    {&I_Suica_VendingBubbleRight5, 21, 37, 3, 3, ColorWhite},
+};
+
+// White diagonal lines, 14 pixels apart, slide over the sign one pixel per frame
+static void suica_draw_vending_sign_shine(Canvas* canvas, uint8_t tick) {
+    canvas_set_color(canvas, ColorWhite);
+    for(uint8_t y = 51; y < 64; y++) {
+        for(uint8_t x = 88 + (tick + 77 - y) % 14; x < 128; x += 14) {
+            canvas_draw_dot(canvas, x, y);
+        }
+    }
+    canvas_set_color(canvas, ColorBlack);
+}
+
 static void suica_draw_vending_machine_page_2(
     Canvas* canvas,
     SuicaHistory history,
     SuicaHistoryViewModel* model) {
-    FuriString* buffer = furi_string_alloc();
-    // Animate Bubbles and LCD Refresh
-    if(model->animator_tick > 13) {
-        // 14 steps of animation
+    if(model->animator_tick >= SUICA_VENDING_PAGE_2_FRAMES) {
         model->animator_tick = 0;
     }
-    switch(model->animator_tick) {
-    case 0:
-        canvas_draw_icon(canvas, 0, 10, &I_Suica_VendingPage2Full1);
-        break;
-    case 1:
-        canvas_draw_icon(canvas, 0, 10, &I_Suica_VendingPage2Full2);
-        break;
-    case 2:
-        canvas_draw_icon(canvas, 0, 10, &I_Suica_VendingPage2Full3);
-        break;
-    case 3:
-        canvas_draw_icon(canvas, 0, 10, &I_Suica_VendingPage2Full4);
-        break;
-    case 4:
-        canvas_draw_icon(canvas, 0, 10, &I_Suica_VendingPage2Full5);
-        break;
-    case 5:
-        canvas_draw_icon(canvas, 0, 10, &I_Suica_VendingPage2Full6);
-        break;
-    case 6:
-        canvas_draw_icon(canvas, 0, 10, &I_Suica_VendingPage2Full7);
-        break;
-    case 7:
-        canvas_draw_icon(canvas, 0, 10, &I_Suica_VendingPage2Full8);
-        break;
-    case 8:
-        canvas_draw_icon(canvas, 0, 10, &I_Suica_VendingPage2Full9);
-        break;
-    case 9:
-        canvas_draw_icon(canvas, 0, 10, &I_Suica_VendingPage2Full10);
-        break;
-    case 10:
-        canvas_draw_icon(canvas, 0, 10, &I_Suica_VendingPage2Full11);
-        break;
-    case 11:
-        canvas_draw_icon(canvas, 0, 10, &I_Suica_VendingPage2Full12);
-        break;
-    case 12:
-        canvas_draw_icon(canvas, 0, 10, &I_Suica_VendingPage2Full13);
-        break;
-    case 13:
-        canvas_draw_icon(canvas, 0, 10, &I_Suica_VendingPage2Full14);
-        break;
-    default:
-        break;
-    }
+    suica_draw_sprites(
+        canvas,
+        suica_vending_page_2,
+        COUNT_OF(suica_vending_page_2),
+        model->animator_tick % SUICA_BUBBLE_FRAMES + 1);
+    suica_draw_vending_sign_shine(canvas, model->animator_tick);
 
+    FuriString* buffer = furi_string_alloc();
     furi_string_printf(buffer, "%d", history.balance_change);
     canvas_set_font(canvas, FontPrimary);
     canvas_draw_str_aligned(canvas, 98, 39, AlignRight, AlignBottom, furi_string_get_cstr(buffer));
@@ -1030,31 +1051,6 @@ static void
         break;
     }
     furi_string_free(buffer);
-}
-
-// One sprite of an animation, drawn at x, y from frame "first" to frame "last".
-// Frames count from 1. Later rows are drawn on top, ColorWhite erases.
-typedef struct {
-    const Icon* icon;
-    uint8_t x;
-    uint8_t y;
-    uint8_t first;
-    uint8_t last;
-    Color color;
-} SuicaSprite;
-
-static void suica_draw_sprites(
-    Canvas* canvas,
-    const SuicaSprite* sprites,
-    size_t sprite_count,
-    uint8_t frame) {
-    for(size_t i = 0; i < sprite_count; i++) {
-        const SuicaSprite* sprite = &sprites[i];
-        if(frame < sprite->first || frame > sprite->last) continue;
-        canvas_set_color(canvas, sprite->color);
-        canvas_draw_icon(canvas, sprite->x, sprite->y, sprite->icon);
-    }
-    canvas_set_color(canvas, ColorBlack);
 }
 
 #define SUICA_TOP_UP_FRAMES 27
