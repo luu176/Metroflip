@@ -1032,6 +1032,87 @@ static void
     furi_string_free(buffer);
 }
 
+// One sprite of an animation, drawn at x, y from frame "first" to frame "last".
+// Frames count from 1. Later rows are drawn on top, ColorWhite erases.
+typedef struct {
+    const Icon* icon;
+    uint8_t x;
+    uint8_t y;
+    uint8_t first;
+    uint8_t last;
+    Color color;
+} SuicaSprite;
+
+static void suica_draw_sprites(
+    Canvas* canvas,
+    const SuicaSprite* sprites,
+    size_t sprite_count,
+    uint8_t frame) {
+    for(size_t i = 0; i < sprite_count; i++) {
+        const SuicaSprite* sprite = &sprites[i];
+        if(frame < sprite->first || frame > sprite->last) continue;
+        canvas_set_color(canvas, sprite->color);
+        canvas_draw_icon(canvas, sprite->x, sprite->y, sprite->icon);
+    }
+    canvas_set_color(canvas, ColorBlack);
+}
+
+#define SUICA_TOP_UP_FRAMES 27
+
+static const SuicaSprite suica_top_up_page_2[] = {
+    {&I_Suica_TopUpBackground, 0, 0, 1, 27, ColorBlack},
+
+    // Coin rolls into the slot
+    {&I_Suica_TopUpCoin1, 116, 15, 1, 1, ColorBlack},
+    {&I_Suica_TopUpCoin2, 105, 15, 2, 2, ColorBlack},
+    {&I_Suica_TopUpCoin3, 94, 15, 3, 3, ColorBlack},
+    {&I_Suica_TopUpCoin4, 88, 17, 4, 4, ColorBlack},
+
+    // Cash goes in, then the shutter closes
+    {&I_Suica_TopUpCash1, 72, 52, 1, 1, ColorBlack},
+    {&I_Suica_TopUpCash2, 72, 52, 2, 2, ColorBlack},
+    {&I_Suica_TopUpCash3, 72, 52, 3, 3, ColorBlack},
+    {&I_Suica_TopUpCash4, 72, 52, 4, 4, ColorBlack},
+    {&I_Suica_TopUpCashClosed, 72, 52, 5, 27, ColorBlack},
+
+    // Button moves onto its shadow when pressed
+    {&I_Suica_TopUpButton, 16, 48, 1, 6, ColorBlack},
+    {&I_Suica_TopUpButtonShadow, 16, 48, 1, 6, ColorBlack},
+    {&I_Suica_TopUpButton, 17, 49, 7, 27, ColorBlack},
+
+    {&I_Suica_TopUpSwitchIdle, 107, 32, 1, 8, ColorBlack},
+    {&I_Suica_TopUpSwitchPressed, 107, 32, 9, 27, ColorBlack},
+
+    // Pipes turn until the path is connected. Named after their two open ends
+    {&I_Suica_TopUpPipeVertical, 45, 12, 1, 10, ColorBlack},
+    {&I_Suica_TopUpPipeHorizontal, 39, 17, 11, 27, ColorBlack},
+    // Upper bend
+    {&I_Suica_TopUpPipeLeftDown, 20, 17, 1, 11, ColorBlack},
+    {&I_Suica_TopUpPipeLeftUp, 20, 11, 12, 12, ColorBlack},
+    {&I_Suica_TopUpPipeUpRight, 26, 11, 13, 13, ColorBlack},
+    {&I_Suica_TopUpPipeDownRight, 26, 17, 14, 27, ColorBlack},
+    // Short piece between the bends
+    {&I_Suica_TopUpPipeJoint, 26, 28, 1, 11, ColorBlack},
+    {&I_Suica_TopUpPipeJoint, 26, 28, 14, 27, ColorBlack},
+    // Lower bend
+    {&I_Suica_TopUpPipeUpRight, 26, 30, 1, 14, ColorBlack},
+    {&I_Suica_TopUpPipeLeftDown, 20, 36, 15, 15, ColorBlack},
+    {&I_Suica_TopUpPipeLeftUp, 20, 30, 16, 27, ColorBlack},
+
+    // Signal runs through the pipes as white dots
+    {&I_Suica_TopUpSignal1, 62, 21, 17, 17, ColorWhite},
+    {&I_Suica_TopUpSignal2, 43, 19, 18, 18, ColorWhite},
+    {&I_Suica_TopUpSignal3, 26, 19, 19, 19, ColorWhite},
+    {&I_Suica_TopUpSignal4, 6, 32, 20, 20, ColorWhite},
+
+    // Signal leaves the pad and spreads out
+    {&I_Suica_TopUpWaveTip, 7, 24, 21, 22, ColorBlack},
+    {&I_Suica_TopUpWaveStem, 6, 21, 21, 23, ColorBlack},
+    {&I_Suica_TopUpWaveSmall, 5, 19, 21, 24, ColorBlack},
+    {&I_Suica_TopUpWaveMedium, 3, 16, 22, 25, ColorBlack},
+    {&I_Suica_TopUpWaveBig, 1, 13, 23, 26, ColorBlack},
+};
+
 static void
     suica_draw_top_up_page_2(Canvas* canvas, SuicaHistory history, SuicaHistoryViewModel* model) {
     FuriString* buffer = furi_string_alloc();
@@ -1040,95 +1121,27 @@ static void
     canvas_draw_str_aligned(canvas, 98, 40, AlignRight, AlignBottom, furi_string_get_cstr(buffer));
     furi_string_free(buffer);
 
-    if(model->animator_tick > 26) {
-        // 14 steps of animation
+    if(model->animator_tick >= SUICA_TOP_UP_FRAMES) {
         model->animator_tick = 0;
     }
-    switch(model->animator_tick) {
-    case 0:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0001);
-        break;
-    case 1:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0002);
-        break;
-    case 2:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0003);
-        break;
-    case 3:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0004);
-        break;
-    case 4:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0005);
-        break;
-    case 5:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0006);
-        break;
-    case 6:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0007);
-        break;
-    case 7:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0008);
-        break;
-    case 8:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0009);
-        break;
-    case 9:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0010);
-        break;
-    case 10:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0011);
-        break;
-    case 11:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0012);
-        break;
-    case 12:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0013);
-        break;
-    case 13:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0014);
-        break;
-    case 14:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0015);
-        break;
-    case 15:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0016);
-        break;
-    case 16:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0017);
-        break;
-    case 17:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0018);
-        break;
-    case 18:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0019);
-        break;
-    case 19:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0020);
-        break;
-    case 20:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0021);
-        break;
-    case 21:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0022);
-        break;
-    case 22:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0023);
-        break;
-    case 23:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0024);
-        break;
-    case 24:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0025);
-        break;
-    case 25:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0026);
-        break;
-    case 26:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0027);
-        break;
-    default:
-        canvas_draw_icon(canvas, 0, 0, &I_Suica_TopUpPage2_0001);
-        break;
+    uint8_t frame = model->animator_tick + 1;
+    suica_draw_sprites(canvas, suica_top_up_page_2, COUNT_OF(suica_top_up_page_2), frame);
+
+    // Gap in the pad: opens for the signal, then closes from the sides to the middle
+    canvas_set_color(canvas, ColorWhite);
+    if(frame == 21 || frame == 22) {
+        canvas_draw_dot(canvas, 6, 27);
+        canvas_draw_dot(canvas, 8, 27);
+        canvas_draw_dot(canvas, 7, 30);
+    } else if(frame == 23) {
+        canvas_draw_dot(canvas, 7, 27);
+        canvas_draw_dot(canvas, 7, 30);
+    }
+    canvas_set_color(canvas, ColorBlack);
+
+    // Card icon fills up, one more line each frame
+    for(uint8_t line = 0; line + 24 <= frame; line++) {
+        canvas_draw_line(canvas, 3, 6 - line, 7 - line, 6 - line);
     }
 }
 
