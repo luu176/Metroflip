@@ -1,3 +1,4 @@
+LINE,Keikyu Main,Keikyu,KK,0,0
 0xD5,0x01,Keikyu Main,Sengakuji,7,0
 0xD5,0x02,Keikyu Main,Shinagawa,1,0
 0xD5,0x03,Keikyu Main,Kita-Shinagawa,2,0

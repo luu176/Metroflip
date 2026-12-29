@@ -1,3 +1,4 @@
+LINE,#7 Nagahori T-R,OsakaMetro,N,0,0
 0x87,0x07,#7 Nagahori T-R,Kadoma-minami,27,0
 0x87,0x08,#7 Nagahori T-R,Tsurumi-ryokuchi,26,0
 0x87,0x0A,#7 Nagahori T-R,Yokozutsumi,25,0

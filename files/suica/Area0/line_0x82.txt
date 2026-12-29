@@ -1,3 +1,4 @@
+LINE,Rinkai,TWR,R,0,0
 0x82,0x01,Rinkai,Shin-kiba,1,0
 0x82,0x03,Rinkai,Shinonome,2,0
 0x82,0x04,Rinkai,Kokusai-tenjijo,3,0
@@ -7,6 +8,7 @@
 0x82,0x08,Rinkai,Oimachi,7,0
 0x82,0x0A,Rinkai,Osaki,8,0
 
+LINE,Yurikamome,Yurikamome,U,0,0
 0x82,0x41,Yurikamome,Shimbashi,1,0
 0x82,0x42,Yurikamome,Shiodome,2,0
 0x82,0x44,Yurikamome,Takeshiba,3,0

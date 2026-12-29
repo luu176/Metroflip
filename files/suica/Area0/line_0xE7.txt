@@ -1,3 +1,4 @@
+LINE,Namboku,TokyoMetro,N,0,1
 0xE7,0x24,Namboku,Meguro,1,0
 0xE7,0x25,Namboku,Shirokanedai,2,0
 0xE7,0x26,Namboku,Shirokane-takanawa,3,0

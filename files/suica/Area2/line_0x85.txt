@@ -1,3 +1,4 @@
+LINE,#5 Sennichimae,OsakaMetro,S,0,0
 0x85,0x1B,#5 Sennichimae,Nodahanshin,11,0
 0x85,0x1D,#5 Sennichimae,Tamagawa,12,0
 0x85,0x1F,#5 Sennichimae,Awaza,13,0

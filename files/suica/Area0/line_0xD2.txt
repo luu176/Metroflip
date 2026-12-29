@@ -1,3 +1,4 @@
+LINE,Den-en-toshi,Tokyu,DT,0,0
 0xD2,0x02,Den-en-toshi,Shibuya,1,0
 0xD2,0x04,Den-en-toshi,Ikejiri-ohashi,2,0
 0xD2,0x06,Den-en-toshi,Sangen-jaya,3,0

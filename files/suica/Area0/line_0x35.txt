@@ -1,8 +1,10 @@
+LINE,Chuo OY-SJ,JRPageOneOnly,,0,0
 0x35,0x02,Chuo OY-SJ,Kawagishi,0,0
 0x35,0x04,Chuo OY-SJ,Tatsuno,0,0
 0x35,0x05,Chuo OY-SJ,Shinano-Kawashima,0,0
 0x35,0x06,Chuo OY-SJ,Ono,0,0
 
+LINE,Saikyo,JREast,JA,0,0
 0x35,0x0B,Saikyo,Kita-Yono,25,0
 0x35,0x0D,Saikyo,Yonohommachi,24,0
 0x35,0x0F,Saikyo,Minami-Yono,23,0
@@ -13,6 +15,7 @@
 0x35,0x1B,Saikyo,Ukima-funado,17,0
 0x35,0x1D,Saikyo,Kita-Akabane,16,0
 
+LINE,Seto-Ohashi,JRWest,M,-1,0
 0x35,0x42,Seto-Ohashi,Uematsu,9,0
 0x35,0x43,Seto-Ohashi,Kimi,10,0
 0x35,0x45,Seto-Ohashi,Kaminocho,11,0

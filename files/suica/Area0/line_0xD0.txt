@@ -1,3 +1,4 @@
+LINE,Oimachi,Tokyu,OM,0,0
 0xD0,0x02,Oimachi,Oimachi,1,0
 0xD0,0x03,Oimachi,Shimo-shimmei,2,0
 0xD0,0x04,Oimachi,Tokoshi-koen,3,0
@@ -14,6 +15,7 @@
 0xD0,0x22,Oimachi,Kaminoge,14,0
 0xD0,0x23,Oimachi,Futako-tamagawa,15,0
 ,,,,,
+LINE,Den-en-toshi,Tokyu,DT,0,0
 0xD0,0x24,Den-en-toshi,Futako-shinchi,8,0
 0xD0,0x25,Den-en-toshi,Takatsu,9,0
 0xD0,0x27,Den-en-toshi,Mizonokuchi,10,0

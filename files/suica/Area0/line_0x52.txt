@@ -1,8 +1,10 @@
+LINE,Shinonoi,JREast,SN,0,0
 0x52,0x02,Shinonoi,Hirooka,2,0
 0x52,0x03,Shinonoi,Murai,3,0
 0x52,0x04,Shinonoi,Hirata,4,0
 0x52,0x05,Shinonoi,Minami-Matsumoto,5,0
 
+LINE,Misumi,JRPageOneOnly,,0,0
 0x52,0x42,Misumi,Midorikawa,0,0
 0x52,0x43,Misumi,Sumiyoshi,0,0
 0x52,0x44,Misumi,Higo-Nagahama,0,0

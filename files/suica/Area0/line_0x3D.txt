@@ -1,3 +1,4 @@
+LINE,Gotemba,JRCentral,CB,1,0
 0x3D,0x01,Gotemba,Kozu,0,0
 0x3D,0x02,Gotemba,Shimo-Soga,1,0
 0x3D,0x03,Gotemba,Kami-Oi,2,0

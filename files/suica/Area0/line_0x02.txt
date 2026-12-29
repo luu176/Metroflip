@@ -1,3 +1,4 @@
+LINE,Keihin Tohoku,JREast,JK,0,0
 0x02,0x01,Keihin Tohoku,Tokyo,26,TYO
 0x02,0x02,Keihin Tohoku,Kanda,27,KND
 0x02,0x03,Keihin Tohoku,Akihabara,28,AKB
@@ -21,6 +22,7 @@
 0x02,0x19,Keihin Tohoku,Saitama-Shintoshin,46,0
 0x02,0x1A,Keihin Tohoku,Omiya,47,OMY
 ,,,,,
+LINE,Utsunomiya,JREast,JU,0,0
 0x02,0x01,Utsunomiya,Tokyo,1,TYO
 0x02,0x06,Utsunomiya,Ueno,2,UEN
 0x02,0x10,Utsunomiya,Akabane,4,ABN
@@ -55,6 +57,7 @@
 0x02,0x3E,Utsunomiya,Nasushiobara,33,0
 0x02,0x3F,Utsunomiya,Kuroiso,34,0
 
+LINE,Tohoku Main,JRPageOneOnly,,0,0
 0x02,0x40,Tohoku Main,Takaku,0,0
 0x02,0x41,Tohoku Main,Kurodahara,0,0
 0x02,0x43,Tohoku Main,Toyohara,0,0
@@ -137,6 +140,7 @@
 0x02,0xA4,Tohoku Main,Senbokucho,0,0
 0x02,0xA5,Tohoku Main,Morioka,0,0
 
+LINE,Aoimori,AoimoriPageOneOnly,,0,0
 0x02,0xB9,Aoimori,Sannohe,0,0
 0x02,0xBA,Aoimori,Suwanotaira,0,0
 0x02,0xBC,Aoimori,Kenyoshi,0,0
@@ -166,4 +170,5 @@
 
 0x02,0xCA,Tohoku Shinkansen,Shichinohe-Towada,0,0
 
+LINE,Mobile Suica,Mobile,,0,0
 0x02,0xFD,Mobile Suica,MobileSuica,0,0

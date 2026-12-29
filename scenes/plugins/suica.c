@@ -38,14 +38,22 @@ const char* suica_service_names[] = {
     "Taps Log",
 };
 
+static void suica_railway_set_unknown(Railway* railway) {
+    memset(railway, 0, sizeof(Railway));
+    strlcpy(railway->long_name, SUICA_RAILWAY_UNKNOWN_NAME, sizeof(railway->long_name));
+    strlcpy(railway->short_name, "??", sizeof(railway->short_name));
+    railway->type = SuicaRailwayTypeMax;
+    railway->logo_icon = &I_Suica_QuestionMarkBig;
+}
+
 static void suica_history_initialize(SuicaHistory* history) {
     memset(history, 0, sizeof(SuicaHistory));
     history->entry_station.name = furi_string_alloc_set("Unknown");
     history->entry_station.jr_header = furi_string_alloc_set("0");
     history->exit_station.name = furi_string_alloc_set("Unknown");
     history->exit_station.jr_header = furi_string_alloc_set("0");
-    history->entry_line = RailwaysList[SUICA_RAILWAY_NUM];
-    history->exit_line = RailwaysList[SUICA_RAILWAY_NUM];
+    suica_railway_set_unknown(&history->entry_line);
+    suica_railway_set_unknown(&history->exit_line);
 }
 
 static void suica_history_free(SuicaHistory* history) {
@@ -89,7 +97,6 @@ static void suica_model_free(SuicaHistoryViewModel* model) {
         model->travel_history = NULL;
     }
     suica_history_free(&model->history);
-    // no need to free RailwaysList - static
 }
 
 static void suica_add_entry(SuicaHistoryViewModel* model, const uint8_t* entry) {
@@ -121,125 +128,108 @@ static void suica_add_entry(SuicaHistoryViewModel* model, const uint8_t* entry) 
     model->size++;
 }
 
+// Cuts the first field off a comma separated row and moves row to the next one
+static const char* suica_next_field(char** row) {
+    char* field = *row;
+    char* comma = strchr(field, ',');
+    if(comma) {
+        *comma = '\0';
+        *row = comma + 1;
+    } else {
+        *row = field + strlen(field);
+    }
+    return field;
+}
+
+// Fills railway from a LINE row, see suica_assets.h. line_name is the name in the
+// station row, a different one means that the LINE row above it is missing.
+static bool suica_parse_line_row(FuriString* line_row, const char* line_name, Railway* railway) {
+    char fields[SUICA_STATION_LIST_ROW_SIZE];
+    strlcpy(fields, furi_string_get_cstr(line_row), sizeof(fields));
+    char* row = fields;
+
+    suica_next_field(&row); // LINE
+    const char* long_name = suica_next_field(&row);
+    if(strcmp(long_name, line_name) != 0) return false;
+    const char* company = suica_next_field(&row);
+
+    size_t type = 0;
+    while(type < SuicaRailwayTypeMax && strcmp(company, suica_company_names[type]) != 0) {
+        type++;
+    }
+    if(type == SuicaRailwayTypeMax) return false;
+
+    memset(railway, 0, sizeof(Railway));
+    railway->type = type;
+    strlcpy(railway->long_name, long_name, sizeof(railway->long_name));
+    strlcpy(railway->short_name, suica_next_field(&row), sizeof(railway->short_name));
+    railway->logo_offset[0] = atoi(suica_next_field(&row));
+    railway->logo_offset[1] = atoi(suica_next_field(&row));
+
+    for(size_t i = 0; i < COUNT_OF(suica_line_logos); i++) {
+        if(suica_line_logos[i].company == type &&
+           strcmp(suica_line_logos[i].line_code, railway->short_name) == 0) {
+            railway->logo_icon = suica_line_logos[i].icon;
+            break;
+        }
+    }
+    return true;
+}
+
 static void suica_parse_train_code(
     uint8_t line_code,
     uint8_t station_code,
     uint8_t area_code,
-    SuicaTrainRideType ride_type,
-    SuicaHistory* history) {
+    Railway* railway,
+    Station* station) {
+    suica_railway_set_unknown(railway);
+    furi_string_set(station->name, "Unknown");
+    furi_string_set(station->jr_header, "0");
+    station->station_number = 0;
+
     Storage* storage = furi_record_open(RECORD_STORAGE);
     // Buffered, because reading line by line costs several SD card requests per line
     Stream* stream = buffered_file_stream_alloc(storage);
 
-    FuriString* line = furi_string_alloc();
-    FuriString* line_and_station_code_str = furi_string_alloc();
-    FuriString* line_candidate = furi_string_alloc_set(SUICA_RAILWAY_UNKNOWN_NAME);
-    FuriString* station_candidate = furi_string_alloc_set(SUICA_RAILWAY_UNKNOWN_NAME);
-    FuriString* station_num_candidate = furi_string_alloc_set("0");
-    FuriString* station_JR_header_candidate = furi_string_alloc_set("0");
-    FuriString* line_copy = furi_string_alloc();
-    FuriString* file_name = furi_string_alloc();
+    FuriString* file_name = furi_string_alloc_printf(
+        "%sArea%01X/line_0x%02X.txt", SUICA_STATION_LIST_PATH, area_code, line_code);
+    FuriString* codes = furi_string_alloc_printf("0x%02X,0x%02X,", line_code, station_code);
+    FuriString* line_row = furi_string_alloc();
+    FuriString* row = furi_string_alloc();
 
-    furi_string_printf(line_and_station_code_str, "0x%02X,0x%02X", line_code, station_code);
-
-    size_t line_comma_ind = 0;
-    size_t station_comma_ind = 0;
-    size_t station_num_comma_ind = 0;
-    size_t station_JR_header_comma_ind = 0;
-
-    bool station_found = false;
-
-    furi_string_printf(
-        file_name, "%sArea%01X/line_0x%02X.txt", SUICA_STATION_LIST_PATH, area_code, line_code);
     if(buffered_file_stream_open(
            stream, furi_string_get_cstr(file_name), FSAM_READ, FSOM_OPEN_EXISTING)) {
-        while(!station_found && stream_read_line(stream, line)) {
-            // file is in csv format: station_group_id,station_id,station_sub_id,station_name
-            // search for the station
-            furi_string_replace_all(line, "\r", "");
-            furi_string_replace_all(line, "\n", "");
-            // Only an exact line + station match may replace the "Unknown" candidates.
-            // One line code can be shared by several lines, so a matching line code
-            // alone does not tell us which line it is.
-            if(!furi_string_start_with(line, line_and_station_code_str)) continue;
+        while(stream_read_line(stream, row)) {
+            if(furi_string_start_with_str(row, "LINE,")) {
+                furi_string_set(line_row, row);
+                continue;
+            }
+            // One line code can be shared by several lines, so only an exact
+            // line + station match tells us which line it is.
+            if(!furi_string_start_with(row, codes)) continue;
 
-            furi_string_set(line_copy, line); // 0xD5,0x02,Keikyu Main,Shinagawa,1,0
-            furi_string_right(line_copy, 10); // Keikyu Main,Shinagawa,1,0
-
-            furi_string_set(line_candidate, line_copy);
-            line_comma_ind = furi_string_search_char(line_candidate, ',', 0);
-            furi_string_left(line_candidate, line_comma_ind); // Keikyu Main
-
-            furi_string_set(station_candidate, line_copy);
-            furi_string_right(station_candidate, line_comma_ind + 1); // Shinagawa,1,0
-            station_comma_ind = furi_string_search_char(station_candidate, ',', 0);
-            furi_string_left(station_candidate, station_comma_ind); // Shinagawa
-
-            station_found = true;
+            furi_string_trim(row, "\r\n"); // 0xD5,0x02,Keikyu Main,Shinagawa,1,0
+            char fields[SUICA_STATION_LIST_ROW_SIZE];
+            strlcpy(fields, furi_string_get_cstr(row), sizeof(fields));
+            char* rest = fields;
+            suica_next_field(&rest); // 0xD5
+            suica_next_field(&rest); // 0x02
+            const char* line_name = suica_next_field(&rest); // Keikyu Main
+            if(suica_parse_line_row(line_row, line_name, railway)) {
+                furi_string_set(station->name, suica_next_field(&rest)); // Shinagawa
+                station->station_number = atoi(suica_next_field(&rest)); // 1
+                furi_string_set(station->jr_header, suica_next_field(&rest)); // 0
+            }
+            break;
         }
     } else {
         FURI_LOG_E(
             TAG, "Failed to open stations list text file: %s", furi_string_get_cstr(file_name));
     }
 
-    if(station_found) {
-        furi_string_set(station_num_candidate, line_copy); // Keikyu Main,Shinagawa,1,0
-        furi_string_right(station_num_candidate, line_comma_ind + station_comma_ind + 2); // 1,0
-        station_num_comma_ind = furi_string_search_char(station_num_candidate, ',', 0);
-        furi_string_left(station_num_candidate, station_num_comma_ind); // 1
-
-        furi_string_set(station_JR_header_candidate, line_copy); // Keikyu Main,Shinagawa,1,0
-        furi_string_right(
-            station_JR_header_candidate,
-            line_comma_ind + station_comma_ind + station_num_comma_ind + 3); // 0
-        station_JR_header_comma_ind = furi_string_search_char(station_JR_header_candidate, ',', 0);
-        furi_string_left(station_JR_header_candidate, station_JR_header_comma_ind); // 0
-    }
-
-    switch(ride_type) {
-    case SuicaTrainRideEntry:
-        furi_string_set(history->entry_station.name, "Unknown");
-        furi_string_set(history->entry_station.jr_header, "0");
-        history->entry_station.station_number = 0;
-        history->entry_line = RailwaysList[SUICA_RAILWAY_NUM];
-        for(size_t i = 0; i < SUICA_RAILWAY_NUM; i++) {
-            if(furi_string_equal_str(line_candidate, RailwaysList[i].long_name)) {
-                history->entry_line = RailwaysList[i];
-                furi_string_set(history->entry_station.name, station_candidate);
-                history->entry_station.station_number =
-                    atoi(furi_string_get_cstr(station_num_candidate));
-                furi_string_set(history->entry_station.jr_header, station_JR_header_candidate);
-                break;
-            }
-        }
-        break;
-    case SuicaTrainRideExit:
-        furi_string_set(history->exit_station.name, "Unknown");
-        furi_string_set(history->exit_station.jr_header, "0");
-        history->exit_station.station_number = 0;
-        history->exit_line = RailwaysList[SUICA_RAILWAY_NUM];
-        for(size_t i = 0; i < SUICA_RAILWAY_NUM; i++) {
-            if(furi_string_equal_str(line_candidate, RailwaysList[i].long_name)) {
-                history->exit_line = RailwaysList[i];
-                furi_string_set(history->exit_station.name, station_candidate);
-                history->exit_station.station_number =
-                    atoi(furi_string_get_cstr(station_num_candidate));
-                furi_string_set(history->exit_station.jr_header, station_JR_header_candidate);
-                break;
-            }
-        }
-        break;
-    default:
-        break;
-    }
-
-    furi_string_free(line);
-    furi_string_free(line_copy);
-    furi_string_free(line_and_station_code_str);
-    furi_string_free(line_candidate);
-    furi_string_free(station_candidate);
-    furi_string_free(station_num_candidate);
-    furi_string_free(station_JR_header_candidate);
+    furi_string_free(row);
+    furi_string_free(line_row);
+    furi_string_free(codes);
     furi_string_free(file_name);
 
     buffered_file_stream_close(stream);
@@ -287,13 +277,13 @@ static void suica_parse(const uint8_t* current_block, SuicaHistory* history) {
         uint8_t exit_area = (current_block[15] & 0x30) >> 4; // 0x30 = 00110000
 
         suica_parse_train_code(
-            entry_line, entry_station, entry_area, SuicaTrainRideEntry, history);
+            entry_line, entry_station, entry_area, &history->entry_line, &history->entry_station);
 
         // 13 & 14 are the transaction number, high byte first. Number 1 is the
         // card being issued, which has a place of sale but no exit station.
         if(current_block[13] != 0x00 || current_block[14] != 0x01) {
             suica_parse_train_code(
-                exit_line, exit_station, exit_area, SuicaTrainRideExit, history);
+                exit_line, exit_station, exit_area, &history->exit_line, &history->exit_station);
         }
 
         if(((uint8_t)current_block[4] + (uint8_t)current_block[5]) != 0) {
@@ -345,26 +335,14 @@ static void suica_parse(const uint8_t* current_block, SuicaHistory* history) {
     }
 }
 
-static bool suica_model_pack_data(
-    SuicaHistoryViewModel* model,
-    const FelicaSystem* suica_system,
-    FuriString* parsed_data) {
+static void suica_model_pack_data(SuicaHistoryViewModel* model, const FelicaSystem* suica_system) {
     uint32_t public_block_count = simple_array_get_count(suica_system->public_blocks);
-    bool found = false;
-    furi_string_printf(parsed_data, "\e#Japan Transit IC\n\n");
     for(uint16_t i = 0; i < public_block_count; i++) {
-        FelicaPublicBlock* public_block = simple_array_get(suica_system->public_blocks, i);
+        const FelicaPublicBlock* public_block = simple_array_cget(suica_system->public_blocks, i);
         if(public_block->service_code == SERVICE_CODE_HISTORY_IN_LE) {
             suica_add_entry(model, public_block->block.data);
-            furi_string_cat_printf(parsed_data, "Log %02X: ", i);
-            for(size_t j = 0; j < FELICA_DATA_BLOCK_SIZE; j++) {
-                furi_string_cat_printf(parsed_data, "%02X ", public_block->block.data[j]);
-            }
-            furi_string_cat_printf(parsed_data, "\n");
-            found = true;
         }
     }
-    return found;
 }
 
 static bool suica_help_with_octopus(const FelicaSystem* suica_system, FuriString* parsed_data) {
@@ -426,12 +404,70 @@ static void suica_show_entry(Metroflip* app, int8_t step) {
     suica_history_free(&old_history);
 }
 
-static void suica_parse_detail_callback(GuiButtonType result, InputType type, void* context) {
+static void suica_show_log(Metroflip* app) {
+    const uint8_t* travel_history = NULL;
+    uint8_t entry_count = 0;
+    with_view_model(
+        app->suica_context->view_history,
+        SuicaHistoryViewModel * model,
+        {
+            travel_history = model->travel_history;
+            entry_count = model->size;
+        },
+        false);
+    with_view_model(
+        app->suica_context->view_log,
+        SuicaLogViewModel * model,
+        {
+            model->travel_history = travel_history;
+            model->entry_count = entry_count;
+            model->row = 0;
+        },
+        false);
+    view_dispatcher_switch_to_view(app->view_dispatcher, SUICA_VIEW_LOG);
+}
+
+static bool suica_log_input_callback(InputEvent* event, void* context) {
     Metroflip* app = context;
-    UNUSED(result);
-    if(type == InputTypeShort) {
-        suica_show_entry(app, 0);
-        view_dispatcher_switch_to_view(app->view_dispatcher, MetroflipViewCanvas);
+    if(event->type != InputTypeShort && event->type != InputTypeRepeat) return false;
+
+    switch(event->key) {
+    case InputKeyUp:
+        with_view_model(
+            app->suica_context->view_log,
+            SuicaLogViewModel * model,
+            {
+                if(model->row > 0) model->row--;
+            },
+            true);
+        return true;
+    case InputKeyDown:
+        with_view_model(
+            app->suica_context->view_log,
+            SuicaLogViewModel * model,
+            {
+                if(model->row + SUICA_LOG_VISIBLE_ROWS < suica_log_row_count(model)) model->row++;
+            },
+            true);
+        return true;
+    case InputKeyOk:
+        if(event->type == InputTypeShort) {
+            suica_show_entry(app, 0);
+            view_dispatcher_switch_to_view(app->view_dispatcher, MetroflipViewCanvas);
+        }
+        return true;
+    case InputKeyRight:
+        // Leaving unloads this plugin, so it has to wait until this function has returned.
+        // The event loop then does the same as for the Back button.
+        if(event->type == InputTypeShort) {
+            furi_event_loop_pend_callback(
+                view_dispatcher_get_event_loop(app->view_dispatcher),
+                (FuriEventLoopPendingCallback)(void*)scene_manager_handle_back_event,
+                app->scene_manager);
+        }
+        return true;
+    default:
+        return false; // Back leaves the plugin
     }
 }
 
@@ -452,8 +488,6 @@ static NfcCommand suica_poller_callback(NfcGenericEvent event, void* context) {
 
         // Try reading Suica history blocks from service 0x090F
         bool suica_found = false;
-        furi_string_printf(parsed_data, "\e#Japan Transit IC\n\n");
-
         for(uint8_t start = 0; start < 20; start += 4) {
             uint8_t count = (start + 4 <= 20) ? 4 : (20 - start);
             uint8_t block_nums[4];
@@ -478,11 +512,6 @@ static NfcCommand suica_poller_callback(NfcGenericEvent event, void* context) {
                     SuicaHistoryViewModel * model,
                     { suica_add_entry(model, blk); },
                     false);
-                furi_string_cat_printf(parsed_data, "Log %02X: ", start + i);
-                for(size_t j = 0; j < FELICA_DATA_BLOCK_SIZE; j++) {
-                    furi_string_cat_printf(parsed_data, "%02X ", blk[j]);
-                }
-                furi_string_cat_printf(parsed_data, "\n");
                 suica_found = true;
             }
         }
@@ -595,6 +624,14 @@ static void suica_on_enter(Metroflip* app) {
             app->suica_context->view_history, ViewModelTypeLocking, sizeof(SuicaHistoryViewModel));
     }
 
+    app->suica_context->view_log = view_alloc();
+    view_set_context(app->suica_context->view_log, app);
+    view_allocate_model(
+        app->suica_context->view_log, ViewModelTypeLocking, sizeof(SuicaLogViewModel));
+    view_set_input_callback(app->suica_context->view_log, suica_log_input_callback);
+    view_set_draw_callback(app->suica_context->view_log, suica_log_draw_callback);
+    view_dispatcher_add_view(app->view_dispatcher, SUICA_VIEW_LOG, app->suica_context->view_log);
+
     view_set_input_callback(app->suica_context->view_history, suica_history_input_callback);
     view_set_previous_callback(app->suica_context->view_history, suica_navigation_raw_callback);
     view_set_enter_callback(app->suica_context->view_history, suica_view_history_enter_callback);
@@ -651,7 +688,7 @@ static void suica_on_enter(Metroflip* app) {
                     if(suica_found) {
                         FelicaSystem* suica_system =
                             simple_array_get(felica_data->systems, suica_system_index);
-                        suica_model_pack_data(model, suica_system, parsed_data);
+                        suica_model_pack_data(model, suica_system);
                         break;
                     } else if(octopus_found) {
                         FelicaSystem* octopus_system =
@@ -661,15 +698,6 @@ static void suica_on_enter(Metroflip* app) {
                     }
                 } else { // loading from legacy saved file (pre API 87.0)
                     suica_found = true;
-                    furi_string_printf(parsed_data, "\e#Japan Transit IC\n\n");
-                    for(uint8_t i = 0; i < model->size; i++) {
-                        furi_string_cat_printf(parsed_data, "Log %02X: ", i);
-                        for(size_t j = 0; j < FELICA_DATA_BLOCK_SIZE; j++) {
-                            furi_string_cat_printf(
-                                parsed_data, "%02X ", model->travel_history[i * 16 + j]);
-                        }
-                        furi_string_cat_printf(parsed_data, "\n");
-                    }
                     break;
                 }
 
@@ -680,21 +708,16 @@ static void suica_on_enter(Metroflip* app) {
 
             view_commit_model(app->suica_context->view_history, false);
 
-            // Text scroll must be added before buttons to prevent overlay
-            widget_add_text_scroll_element(
-                widget, 0, 0, 128, 64, furi_string_get_cstr(parsed_data));
-
-            widget_add_button_element(
-                widget, GuiButtonTypeRight, "Exit", metroflip_exit_widget_callback, app);
-
             if(suica_found) {
+                suica_show_log(app);
+            } else {
+                // Text scroll must be added before buttons to prevent overlay
+                widget_add_text_scroll_element(
+                    widget, 0, 0, 128, 64, furi_string_get_cstr(parsed_data));
                 widget_add_button_element(
-                    widget, GuiButtonTypeCenter, "Parse", suica_parse_detail_callback, app);
+                    widget, GuiButtonTypeRight, "Exit", metroflip_exit_widget_callback, app);
+                view_dispatcher_switch_to_view(app->view_dispatcher, MetroflipViewWidget);
             }
-
-            // No reason to put a save button here if the data is loaded from an existing file
-
-            view_dispatcher_switch_to_view(app->view_dispatcher, MetroflipViewWidget);
             furi_string_free(parsed_data);
             felica_free(felica_data);
         } else {
@@ -731,21 +754,17 @@ static bool suica_on_event(Metroflip* app, SceneManagerEvent event) {
             FuriString* parsed_data = app->suica_context->parsed_data;
             bool suica_found = app->suica_context->suica_found;
 
-            widget_add_text_scroll_element(
-                widget, 0, 0, 128, 64, furi_string_get_cstr(parsed_data));
-
-            if(suica_found) {
-                widget_add_button_element(
-                    widget, GuiButtonTypeCenter, "Parse", suica_parse_detail_callback, app);
-            }
-
             // No save button: we only read the history blocks, so we can't save the
             // same full dump the stock NFC app does
-
-            widget_add_button_element(
-                widget, GuiButtonTypeRight, "Exit", metroflip_exit_widget_callback, app);
-
-            view_dispatcher_switch_to_view(app->view_dispatcher, MetroflipViewWidget);
+            if(suica_found) {
+                suica_show_log(app);
+            } else {
+                widget_add_text_scroll_element(
+                    widget, 0, 0, 128, 64, furi_string_get_cstr(parsed_data));
+                widget_add_button_element(
+                    widget, GuiButtonTypeRight, "Exit", metroflip_exit_widget_callback, app);
+                view_dispatcher_switch_to_view(app->view_dispatcher, MetroflipViewWidget);
+            }
 
             furi_string_free(parsed_data);
             app->suica_context->parsed_data = NULL;
@@ -795,13 +814,17 @@ static void suica_on_exit(Metroflip* app) {
             furi_string_free(app->suica_context->parsed_data);
             app->suica_context->parsed_data = NULL;
         }
+        // Removing the view on screen would stop the whole app, so show another one first.
+        // Once both views are removed nothing draws the history, and it can be freed.
+        view_dispatcher_switch_to_view(app->view_dispatcher, MetroflipViewWidget);
+        view_dispatcher_remove_view(app->view_dispatcher, SUICA_VIEW_LOG);
+        view_dispatcher_remove_view(app->view_dispatcher, MetroflipViewCanvas);
+        view_free(app->suica_context->view_log);
         with_view_model(
             app->suica_context->view_history,
             SuicaHistoryViewModel * model,
             { suica_model_free(model); },
             false);
-        view_free_model(app->suica_context->view_history);
-        view_dispatcher_remove_view(app->view_dispatcher, MetroflipViewCanvas);
         view_free(app->suica_context->view_history);
         free(app->suica_context);
         app->suica_context = NULL;

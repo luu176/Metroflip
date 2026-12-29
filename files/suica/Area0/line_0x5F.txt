@@ -1,3 +1,4 @@
+LINE,Yamatoji,JRWest,Q,0,0
 0x5F,0x01,Yamatoji,JR Namba,17,0
 0x5F,0x02,Yamatoji,Imamiya,18,0
 0x5F,0x03,Yamatoji,Shin-Imamiya,19,0
@@ -21,6 +22,7 @@
 0x5F,0x1A,Yamatoji,Kizu,38,0
 0x5F,0x1C,Yamatoji,Kamo,39,0
 
+LINE,Kansai Main,JRCentral,CJ,0,0
 0x5F,0x2C,Kansai Main,Kameyama,17,0
 0x5F,0x2D,Kansai Main,Idagawa,16,0
 0x5F,0x2E,Kansai Main,Kasado,15,0

@@ -1,3 +1,4 @@
+LINE,Keikyu Airport,Keikyu,KK,0,0
 0xD6,0x01,Keikyu Airport,Keikyu Kamata,11,0
 0xD6,0x02,Keikyu Airport,Kojiya,12,0
 0xD6,0x03,Keikyu Airport,Otorii,13,0

@@ -1,3 +1,4 @@
+LINE,Hibiya,TokyoMetro,H,1,0
 0xE4,0x25,Hibiya,Kita-senju,22,0
 0xE4,0x27,Hibiya,Minami-senju,21,0
 0xE4,0x28,Hibiya,Minowa,20,0
@@ -20,6 +21,7 @@
 0xE4,0x3D,Hibiya,Ebisu,2,0
 0xE4,0x3E,Hibiya,Naka-meguro,1,0
 ,,,,,
+LINE,Tozai,TokyoMetro,T,2,1
 0xE4,0x41,Tozai,Nakano,1,0
 0xE4,0x43,Tozai,Ochiai,2,0
 0xE4,0x45,Tozai,Takadanobaba,3,0

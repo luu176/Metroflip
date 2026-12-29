@@ -1,3 +1,4 @@
+LINE,East Tokaido,JREast,JT,0,0
 0x01,0x01,East Tokaido,Tokyo,1,TYO
 0x01,0x03,East Tokaido,Shimbashi,2,SMB
 0x01,0x07,East Tokaido,Shinagawa,3,SGW
@@ -20,6 +21,7 @@
 0x01,0x29,East Tokaido,Yugawara,20,0
 0x01,0x2B,East Tokaido,Atami,21,0
 ,,,,,
+LINE,Keihin Tohoku,JREast,JK,0,0
 0x01,0x01,Keihin Tohoku,Tokyo,26,TYO
 0x01,0x02,Keihin Tohoku,Yurakucho,25,0
 0x01,0x03,Keihin Tohoku,Shimbashi,24,SMB
@@ -35,6 +37,7 @@
 0x01,0x11,Keihin Tohoku,Higashi-kanagawa,13,0
 0x01,0x12,Keihin Tohoku,Yokohama,12,YHM
 ,,,,,
+LINE,Central Tokaido,JRCentral,CA,0,0
 0x01,0x2B,Central Tokaido,Atami,0,0
 0x01,0x33,Central Tokaido,Kannami,1,0
 0x01,0x35,Central Tokaido,Mishima,2,0
@@ -119,6 +122,7 @@
 0x01,0xAB,Central Tokaido,Omi-Nagaoka,81,0
 0x01,0xAD,Central Tokaido,Samegai,82,0
 ,,,,,
+LINE,Biwako,JRWest,A,0,0
 0x01,0xAF,Biwako,Maibara,12,0
 0x01,0xB1,Biwako,Hikone,13,0
 0x01,0xB2,Biwako,Minami-Hikone,14,0
@@ -140,6 +144,7 @@
 0x01,0xCA,Biwako,Yamashina,30,0
 0x01,0xCC,Biwako,Kyoto,31,0
 ,,,,,
+LINE,Kyoto,JRWest,A,0,0
 0x01,0xCC,Kyoto,Kyoto,31,0
 0x01,0xCD,Kyoto,Nishioji,32,0
 0x01,0xCF,Kyoto,Katsuragawa,33,0
@@ -158,6 +163,7 @@
 0x01,0xE6,Kyoto,Shin-Osaka,46,0
 0x01,0xE8,Kyoto,Osaka,47,0
 
+LINE,Kobe,JRWest,A,0,0
 0x01,0xEA,Kobe,Tsukamoto,48,0
 0x01,0xEC,Kobe,Amagasaki,49,0
 0x01,0xEE,Kobe,Tachibana,50,0

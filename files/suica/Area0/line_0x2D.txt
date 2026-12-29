@@ -1,3 +1,4 @@
+LINE,Kabe,JRWest,B,0,0
 0x2D,0x42,Kabe,Mitaki,4,0
 0x2D,0x43,Kabe,Aki-Nagatsuka,5,0
 0x2D,0x44,Kabe,Shimo-Gion,6,0

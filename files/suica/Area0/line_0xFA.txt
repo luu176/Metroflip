@@ -1,3 +1,4 @@
+LINE,Tokyo Monorail,TokyoMonorail,MO,0,0
 0xFA,0x01,Tokyo Monorail,Monorail Hamamatsucho,1,0
 0xFA,0x03,Tokyo Monorail,Tennozu Isle,2,0
 0xFA,0x04,Tokyo Monorail,Oi Keibajo Mae,3,0

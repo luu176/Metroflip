@@ -1,3 +1,4 @@
+LINE,Negishi,JREast,JK,0,0
 0x1D,0x04,Negishi,Hongodai,2,0
 0x1D,0x06,Negishi,Konandai,3,0
 0x1D,0x07,Negishi,Yokodai,4,0

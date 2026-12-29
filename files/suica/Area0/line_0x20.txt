@@ -1,3 +1,4 @@
+LINE,Kibi Momotaro,JRWest,U,0,0
 0x20,0x42,Kibi Momotaro,Bizen-Mikado,2,0
 0x20,0x43,Kibi Momotaro,Daianji,3,0
 0x20,0x44,Kibi Momotaro,Bizen-Ichinomiya,4,0

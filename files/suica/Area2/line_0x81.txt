@@ -1,3 +1,4 @@
+LINE,#1 Midosuji,OsakaMetro,M,0,0
 0x81,0x15,#1 Midosuji,Esaka,11,0
 0x81,0x16,#1 Midosuji,Higashimikuni,12,0
 0x81,0x17,#1 Midosuji,Shin-Osaka,13,0

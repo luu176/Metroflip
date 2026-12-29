@@ -1,3 +1,4 @@
+LINE,Ginza,TokyoMetro,G,0,0
 0xE3,0x2C,Ginza,Asakusa,19,0
 0xE3,0x2D,Ginza,Tawaramachi,18,0
 0xE3,0x2E,Ginza,Inaricho,17,0
@@ -18,6 +19,7 @@
 0xE3,0x3D,Ginza,Omote-sandō,2,0
 0xE3,0x3E,Ginza,Shibuya,1,0
 ,,,,,
+LINE,Chiyoda,TokyoMetro,C,1,0
 0xE3,0x5E,Chiyoda,Yoyogi-uehara,1,0
 0xE3,0x5D,Chiyoda,Yoyogi-koen,2,0
 0xE3,0x5C,Chiyoda,Meiji-jingumae,3,0
@@ -39,6 +41,7 @@
 0xE3,0x48,Chiyoda,Ayase,19,0
 0xE3,0x47,Chiyoda,Kita-Ayase,20,0
 ,,,,,
+LINE,Yurakucho,TokyoMetro,Y,1,1
 0xE3,0x65,Yurakucho,Wakoshi,1,0
 0xE3,0x66,Yurakucho,Chikatetsu-narimasu,2,0
 0xE3,0x68,Yurakucho,Chikatetsu-akatsuka,3,0

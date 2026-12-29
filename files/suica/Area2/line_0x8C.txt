@@ -1,3 +1,4 @@
+LINE,Nanko PortTown,OsakaMetro,P,0,0
 0x8C,0x16,Nanko PortTown,Cosmosquare,9,0
 0x8C,0x1A,Nanko PortTown,Trade Center-mae,10,0
 0x8C,0x1C,Nanko PortTown,Nakafuto,11,0

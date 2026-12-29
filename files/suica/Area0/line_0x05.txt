@@ -1,3 +1,4 @@
+LINE,Joban,JREast,JJ,0,0
 0x05,0x01,Joban,Ueno,1,UEN
 0x05,0x02,Joban,Nippori,2,NPR
 0x05,0x03,Joban,Mikawashima,3,0
@@ -70,6 +71,7 @@
 0x05,0x6B,Joban,Watari,70,0
 0x05,0x6C,Joban,Okuma,71,0
 ,,,,,
+LINE,Joban Local,JREast,JL,0,0
 0x05,0x07,Joban Local,Ayase,19,0
 0x05,0x08,Joban Local,Kameari,20,0
 0x05,0x09,Joban Local,Kanamachi,21,0

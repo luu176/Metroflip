@@ -1,3 +1,4 @@
+LINE,Osaka Loop,JRWest,O,-1,0
 0x0C,0x01,Osaka Loop,Osaka,11,0
 0x0C,0x02,Osaka Loop,Temma,10,0
 0x0C,0x03,Osaka Loop,Sakuranomiya,9,0

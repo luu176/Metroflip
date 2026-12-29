@@ -1,3 +1,4 @@
+LINE,Kagoshima Main,JRKyushu,,0,0
 0x06,0x01,Kagoshima Main,Monjiko,31,JA
 0x06,0x02,Kagoshima Main,Komorie,30,JA
 0x06,0x03,Kagoshima Main,Moji,29,JA
@@ -65,6 +66,7 @@
 0x06,0x4D,Kagoshima Main,Omuta,27,JB
 0x06,0x4F,Kagoshima Main,Arao,28,JB
 
+LINE,Kagoshima,JRPageOneOnly,,0,0
 0x06,0x55,Kagoshima,Onoshimo,0,0
 0x06,0x57,Kagoshima,Tamana,0,0
 0x06,0x62,Kagoshima,Sojodaigakumae,0,0

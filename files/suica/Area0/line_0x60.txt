@@ -1,3 +1,4 @@
+LINE,Nara,JRWest,D,0,0
 0x60,0x01,Nara,Kyoto,1,0
 0x60,0x02,Nara,Tofukuji,2,0
 0x60,0x03,Nara,Inari,3,0
@@ -21,6 +22,7 @@
 0x60,0x1D,Nara,Nara,21,0
 0x60,0x1E,Nara,Nara,21,0
 
+LINE,Sakurai,JRPageOneOnly,,0,0
 0x60,0x1F,Sakurai,Kyobate,0,0
 0x60,0x20,Sakurai,Obitoke,0,0
 0x60,0x21,Sakurai,Ichinomoto,0,0
@@ -34,6 +36,7 @@
 0x60,0x2B,Sakurai,Unebi,0,0
 0x60,0x2D,Sakurai,Kanahashi,0,0
 
+LINE,Wakayama,JRPageOneOnly,,0,0
 0x60,0x2E,Wakayama,Takada,0,0
 0x60,0x2F,Wakayama,JR Goido,0,0
 0x60,0x30,Wakayama,Kashiba,0,0

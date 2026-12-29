@@ -1,3 +1,4 @@
+LINE,JR Tozai,JRWest,H,0,0
 0x23,0x01,JR Tozai,Amagasaki,49,0
 0x23,0x03,JR Tozai,Kashima,48,0
 0x23,0x05,JR Tozai,Mitejima,47,0
@@ -7,6 +8,7 @@
 0x23,0x0B,JR Tozai,Osaka-Temmangu,43,0
 0x23,0x0D,JR Tozai,Osakajo-Kitazume,42,0
 
+LINE,Hakubi,JRWest,V,0,0
 0x23,0x42,Hakubi,Kiyone,6,0
 0x23,0x43,Hakubi,Soja,7,0
 0x23,0x44,Hakubi,Gokei,8,0

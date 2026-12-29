@@ -1,3 +1,4 @@
+LINE,Taketoyo,JRCentral,CD,1,0
 0x43,0x02,Taketoyo,Obu,0,0
 0x43,0x02,Taketoyo,Owari-Morioka,1,0
 0x43,0x03,Taketoyo,Ogawa,2,0

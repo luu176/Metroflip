@@ -1,5 +1,6 @@
 #include <toolbox/stream/stream.h>
 #include <toolbox/stream/buffered_file_stream.h>
+#include <gui/elements.h>
 #include "metroflip_i.h"
 #include <flipper_application.h>
 #include "../metroflip/metroflip_api.h"
@@ -17,6 +18,8 @@
 #define SERVICE_CODE_OCTOPUS_IN_LE  (0x0117U)
 #define BLOCK_COUNT                 1
 #define HISTORY_VIEW_PAGE_NUM       3
+#define SUICA_STATION_LIST_ROW_SIZE 96
+#define SUICA_VIEW_LOG              100 // Lower ids belong to the main app
 #define SUICA_OSAKA_METRO_CIRCLE    "1" // Last CSV column, "0" is a rectangle
 
 #define TERMINAL_NULL                     0x02
@@ -79,13 +82,69 @@
 #define ARROW_ANIMATION_FRAME_MS 350
 
 typedef enum {
-    SuicaTrainRideEntry,
-    SuicaTrainRideExit,
-} SuicaTrainRideType;
-
-typedef enum {
     SuicaRedrawScreen,
 } SuicaCustomEvent;
+
+// The logo, line and station of one ride. The exit is the same as the entry, moved down.
+static void
+    suica_draw_train_ride(Canvas* canvas, uint8_t y, const Railway* line, const Station* station) {
+    switch(line->type) {
+    case SuicaKeikyu:
+        canvas_draw_icon(canvas, 2, y + 11, &I_Suica_KeikyuLogo);
+        break;
+    case SuicaJREast:
+    case SuicaJRCentral:
+    case SuicaJRWest:
+    case SuicaJRKyushu:
+    case SuicaJRPageOneOnly:
+        canvas_draw_icon(canvas, 1, y + 12, &I_Suica_JRLogo);
+        break;
+    case SuicaMobile:
+        canvas_draw_icon(canvas, 4, y + 15, &I_Suica_MobileLogo);
+        break;
+    case SuicaTokyoMetro:
+        canvas_draw_icon(canvas, 2, y + 12, &I_Suica_TokyoMetroLogo);
+        break;
+    case SuicaToei:
+        canvas_draw_icon(canvas, 4, y + 11, &I_Suica_ToeiLogo);
+        break;
+    case SuicaTWR:
+        canvas_draw_icon(canvas, 0, y + 12, &I_Suica_TWRLogo);
+        break;
+    case SuicaYurikamome:
+        canvas_draw_icon(canvas, 0, y + 12, &I_Suica_YurikamomeLogo);
+        break;
+    case SuicaTokyoMonorail:
+        canvas_draw_icon(canvas, 0, y + 11, &I_Suica_TokyoMonorailLogo);
+        break;
+    case SuicaTokyu:
+        canvas_draw_icon(canvas, 3, y + 11, &I_Suica_TokyuLogo);
+        break;
+    case SuicaOsakaMetro:
+        canvas_draw_icon(canvas, 0, y + 11, &I_Suica_OsakaMetroLogo);
+        break;
+    case SuicaAoimoriPageOneOnly:
+        canvas_draw_icon(canvas, 3, y + 11, &I_Suica_AoimoriLogo);
+        break;
+    case SuicaETRPageOneOnly:
+        canvas_draw_icon(canvas, 0, y + 14, &I_Suica_ETRLogo);
+        break;
+    case SuicaRailwayTypeMax:
+        canvas_draw_icon(canvas, 5, y + 11, &I_Suica_QuestionMarkSmall);
+        break;
+    default:
+        break;
+    }
+
+    canvas_set_font(canvas, FontPrimary);
+    if(line->type == SuicaMobile) {
+        canvas_draw_str(canvas, 28, y + 28, "Mobile Suica");
+    } else {
+        canvas_draw_str(canvas, 26, y + 23, line->long_name);
+        canvas_set_font(canvas, FontSecondary);
+        canvas_draw_str(canvas, 2, y + 34, furi_string_get_cstr(station->name));
+    }
+}
 
 static void suica_draw_train_page_1(
     Canvas* canvas,
@@ -125,121 +184,11 @@ static void suica_draw_train_page_1(
         49,
         (current_arrow_bits & 0b0001) ? &I_Suica_FilledArrowDown : &I_Suica_EmptyArrowDown);
 
-    // Entry logo
-    switch(history.entry_line.type) {
-    case SuicaKeikyu:
-        canvas_draw_icon(canvas, 2, 11, &I_Suica_KeikyuLogo);
-        break;
-    case SuicaJREast:
-    case SuicaJRCentral:
-    case SuicaJRWest:
-    case SuicaJRKyushu:
-    case SuicaJRPageOneOnly:
-        canvas_draw_icon(canvas, 1, 12, &I_Suica_JRLogo);
-        break;
-    case SuicaMobile:
-        canvas_draw_icon(canvas, 4, 15, &I_Suica_MobileLogo);
-        break;
-    case SuicaTokyoMetro:
-        canvas_draw_icon(canvas, 2, 12, &I_Suica_TokyoMetroLogo);
-        break;
-    case SuicaToei:
-        canvas_draw_icon(canvas, 4, 11, &I_Suica_ToeiLogo);
-        break;
-    case SuicaTWR:
-        canvas_draw_icon(canvas, 0, 12, &I_Suica_TWRLogo);
-        break;
-    case SuicaYurikamome:
-        canvas_draw_icon(canvas, 0, 12, &I_Suica_YurikamomeLogo);
-        break;
-    case SuicaTokyoMonorail:
-        canvas_draw_icon(canvas, 0, 11, &I_Suica_TokyoMonorailLogo);
-        break;
-    case SuicaTokyu:
-        canvas_draw_icon(canvas, 3, 11, &I_Suica_TokyuLogo);
-        break;
-    case SuicaOsakaMetro:
-        canvas_draw_icon(canvas, 0, 11, &I_Suica_OsakaMetroLogo);
-        break;
-    case SuicaAoimoriPageOneOnly:
-        canvas_draw_icon(canvas, 3, 11, &I_Suica_AoimoriLogo);
-        break;
-    case SuicaETRPageOneOnly:
-        canvas_draw_icon(canvas, 0, 14, &I_Suica_ETRLogo);
-        break;
-    case SuicaRailwayTypeMax:
-        canvas_draw_icon(canvas, 5, 11, &I_Suica_QuestionMarkSmall);
-        break;
-    default:
-        break;
-    }
-
-    // Entry Text
-    if(history.entry_line.type == SuicaMobile) {
-        canvas_set_font(canvas, FontPrimary);
-        canvas_draw_str(canvas, 28, 28, "Mobile Suica");
-    } else {
-        canvas_set_font(canvas, FontPrimary);
-        canvas_draw_str(canvas, 26, 23, history.entry_line.long_name);
-
-        canvas_set_font(canvas, FontSecondary);
-        canvas_draw_str(canvas, 2, 34, furi_string_get_cstr(history.entry_station.name));
-    }
+    suica_draw_train_ride(canvas, 0, &history.entry_line, &history.entry_station);
 
     switch(history_type) {
     case SuicaHistoryTrain:
-        // Exit Train
-        switch(history.exit_line.type) {
-        case SuicaKeikyu:
-            canvas_draw_icon(canvas, 2, 39, &I_Suica_KeikyuLogo);
-            break;
-        case SuicaJREast:
-        case SuicaJRCentral:
-        case SuicaJRWest:
-        case SuicaJRKyushu:
-        case SuicaJRPageOneOnly:
-            canvas_draw_icon(canvas, 1, 40, &I_Suica_JRLogo);
-            break;
-        case SuicaTokyoMetro:
-            canvas_draw_icon(canvas, 2, 40, &I_Suica_TokyoMetroLogo);
-            break;
-        case SuicaToei:
-            canvas_draw_icon(canvas, 4, 39, &I_Suica_ToeiLogo);
-            break;
-        case SuicaTWR:
-            canvas_draw_icon(canvas, 0, 40, &I_Suica_TWRLogo);
-            break;
-        case SuicaYurikamome:
-            canvas_draw_icon(canvas, 0, 40, &I_Suica_YurikamomeLogo);
-            break;
-        case SuicaTokyoMonorail:
-            canvas_draw_icon(canvas, 0, 39, &I_Suica_TokyoMonorailLogo);
-            break;
-        case SuicaTokyu:
-            canvas_draw_icon(canvas, 3, 39, &I_Suica_TokyuLogo);
-            break;
-        case SuicaOsakaMetro:
-            canvas_draw_icon(canvas, 0, 39, &I_Suica_OsakaMetroLogo);
-            break;
-        case SuicaAoimoriPageOneOnly:
-            canvas_draw_icon(canvas, 3, 39, &I_Suica_AoimoriLogo);
-            break;
-        case SuicaETRPageOneOnly:
-            canvas_draw_icon(canvas, 0, 42, &I_Suica_ETRLogo);
-            break;
-        case SuicaRailwayTypeMax:
-            canvas_draw_icon(canvas, 5, 39, &I_Suica_QuestionMarkSmall);
-            break;
-        default:
-            break;
-        }
-
-        // Exit Text
-        canvas_set_font(canvas, FontPrimary);
-        canvas_draw_str(canvas, 26, 51, history.exit_line.long_name);
-
-        canvas_set_font(canvas, FontSecondary);
-        canvas_draw_str(canvas, 2, 62, furi_string_get_cstr(history.exit_station.name));
+        suica_draw_train_ride(canvas, 28, &history.exit_line, &history.exit_station);
         break;
 
     case SuicaHistoryHappyBirthday:
@@ -311,364 +260,184 @@ static void suica_draw_osaka_metro_badge(
 }
 
 static void
+    suica_draw_station_number(Canvas* canvas, uint8_t x, uint8_t y, const Station* station) {
+    char number[4];
+    snprintf(number, sizeof(number), "%02d", station->station_number);
+    canvas_set_font(canvas, FontBigNumbers);
+    canvas_draw_str(canvas, x, y, number);
+}
+
+// The entry badge is on the left. The exit badge is the same, moved to the right.
+static void suica_draw_station_badge(
+    Canvas* canvas,
+    bool is_exit,
+    const Railway* line,
+    const Station* station) {
+    uint8_t x = 0;
+    if(is_exit) {
+        switch(line->type) {
+        case SuicaJREast:
+        case SuicaTokyoMonorail:
+            x = 77;
+            break;
+        case SuicaJRCentral:
+        case SuicaJRKyushu:
+        case SuicaJRWest:
+        case SuicaTokyu:
+            x = 78;
+            break;
+        default:
+            x = 79;
+            break;
+        }
+    }
+
+    switch(line->type) {
+    case SuicaKeikyu:
+        canvas_draw_disc(canvas, x + 24, 38, 24);
+        canvas_set_color(canvas, ColorWhite);
+        canvas_draw_disc(canvas, x + 24, 38, 21);
+        canvas_set_color(canvas, ColorBlack);
+        canvas_draw_icon(canvas, x + 16, 24, line->logo_icon);
+        suica_draw_station_number(canvas, x + 13, 54, station);
+        break;
+    case SuicaTokyoMonorail:
+        canvas_draw_rbox(canvas, x + 8, 22, 34, 34, 7);
+        canvas_set_color(canvas, ColorWhite);
+        canvas_draw_box(canvas, x + 12, 26, 26, 26);
+        canvas_set_color(canvas, ColorBlack);
+        canvas_set_font(canvas, FontPrimary);
+        canvas_draw_str_aligned(canvas, x + 25, 35, AlignCenter, AlignBottom, line->short_name);
+        suica_draw_station_number(canvas, x + 14, 51, station);
+        break;
+    case SuicaJREast:
+        if(!furi_string_equal_str(station->jr_header, "0")) {
+            canvas_draw_rbox(canvas, x + 4, 13, 42, 51, 10);
+            canvas_set_color(canvas, ColorWhite);
+            canvas_set_font(canvas, FontPrimary);
+            canvas_draw_str_aligned(
+                canvas,
+                x + 25,
+                24,
+                AlignCenter,
+                AlignBottom,
+                furi_string_get_cstr(station->jr_header));
+            canvas_draw_rbox(canvas, x + 8, 26, 34, 34, 7);
+            canvas_set_color(canvas, ColorBlack);
+            canvas_draw_frame(canvas, x + 12, 30, 26, 26);
+            canvas_set_font(canvas, FontKeyboard);
+            canvas_draw_str_aligned(
+                canvas, x + 25, 39, AlignCenter, AlignBottom, line->short_name);
+            suica_draw_station_number(canvas, x + 14, 54, station);
+        } else {
+            canvas_draw_rframe(canvas, x + 8, 22, 34, 34, 7);
+            canvas_draw_frame(canvas, x + 12, 26, 26, 26);
+            canvas_set_font(canvas, FontKeyboard);
+            canvas_draw_str_aligned(
+                canvas, x + 25, 35, AlignCenter, AlignBottom, line->short_name);
+            suica_draw_station_number(canvas, x + 14, 50, station);
+        }
+        break;
+    case SuicaJRCentral:
+        canvas_draw_box(canvas, x + 8, 22, 34, 34);
+        canvas_set_color(canvas, ColorWhite);
+        canvas_set_font(canvas, FontPrimary);
+        canvas_draw_str_aligned(
+            canvas,
+            x + 24 + line->logo_offset[0],
+            33 + line->logo_offset[1],
+            AlignCenter,
+            AlignBottom,
+            line->short_name);
+        canvas_draw_box(canvas, x + 11, 35, 28, 18);
+        canvas_set_color(canvas, ColorBlack);
+        suica_draw_station_number(canvas, x + 14, 51, station);
+        break;
+    case SuicaJRKyushu:
+        canvas_draw_rbox(canvas, x + 8, 22, 34, 34, 3);
+        canvas_set_color(canvas, ColorWhite);
+        canvas_set_font(canvas, FontPrimary);
+        canvas_draw_str_aligned(
+            canvas,
+            x + 25 + line->logo_offset[0],
+            32 + line->logo_offset[1],
+            AlignCenter,
+            AlignBottom,
+            furi_string_get_cstr(station->jr_header));
+        canvas_draw_rbox(canvas, x + 10, 34, 30, 20, 2);
+        canvas_set_color(canvas, ColorBlack);
+        suica_draw_station_number(canvas, x + 14, 51, station);
+        break;
+    case SuicaJRWest:
+        canvas_draw_box(canvas, x + 7, 18, 36, 36);
+        canvas_set_color(canvas, ColorWhite);
+        canvas_set_custom_u8g2_font(canvas, u8g2_font_JRWest15);
+        canvas_draw_str(
+            canvas, x + 18 + line->logo_offset[0], 36 + line->logo_offset[1], line->short_name);
+        suica_draw_station_number(canvas, x + 14, 52, station);
+        break;
+    case SuicaTokyoMetro:
+    case SuicaToei:
+        canvas_draw_disc(canvas, x + 24, 38, 24);
+        canvas_set_color(canvas, ColorWhite);
+        canvas_draw_disc(canvas, x + 24, 38, 19);
+        canvas_set_color(canvas, ColorBlack);
+        canvas_draw_icon(
+            canvas, x + 17 + line->logo_offset[0], 22 + line->logo_offset[1], line->logo_icon);
+        suica_draw_station_number(canvas, x + 13, 53, station);
+        break;
+    case SuicaTWR:
+        canvas_draw_circle(canvas, x + 24, 38, 24);
+        canvas_draw_circle(canvas, x + 24, 38, 20);
+        canvas_draw_disc(canvas, x + 24, 38, 18);
+
+        // supplement the circle
+        canvas_draw_line(canvas, x + 39, 49, x + 35, 53);
+        canvas_draw_line(canvas, x + 13, 23, x + 9, 27);
+        canvas_draw_line(canvas, x + 39, 27, x + 35, 23);
+        canvas_draw_line(canvas, x + 13, 53, x + 9, 49);
+
+        canvas_set_color(canvas, ColorWhite);
+        canvas_draw_icon(canvas, x + 21, 23, line->logo_icon);
+        suica_draw_station_number(canvas, x + 13, 53, station);
+        break;
+    case SuicaYurikamome:
+        canvas_draw_circle(canvas, x + 24, 38, 24);
+        canvas_draw_disc(canvas, x + 24, 38, 21);
+
+        canvas_set_color(canvas, ColorWhite);
+        canvas_draw_icon(canvas, x + 20, 22, line->logo_icon);
+        suica_draw_station_number(canvas, x + 14, 53, station);
+        break;
+    case SuicaTokyu:
+        canvas_draw_rbox(canvas, x + 8, 21, 34, 34, 7);
+        canvas_set_color(canvas, ColorWhite);
+        canvas_set_font(canvas, FontPrimary);
+        canvas_draw_str_aligned(canvas, x + 25, 33, AlignCenter, AlignBottom, line->short_name);
+        suica_draw_station_number(canvas, x + 14, 51, station);
+        break;
+    case SuicaOsakaMetro:
+        suica_draw_osaka_metro_badge(canvas, x + 24, line, station);
+        break;
+    case SuicaJRPageOneOnly:
+    case SuicaAoimoriPageOneOnly:
+    case SuicaShinanoPageOneOnly:
+    case SuicaETRPageOneOnly:
+    case SuicaRailwayTypeMax:
+        canvas_draw_circle(canvas, x + 24, 38, 24);
+        canvas_draw_circle(canvas, x + 24, 38, 19);
+        canvas_draw_icon(canvas, x + 14, 22, &I_Suica_QuestionMarkBig);
+        break;
+    default:
+        break;
+    }
+    canvas_set_color(canvas, ColorBlack);
+}
+
+static void
     suica_draw_train_page_2(Canvas* canvas, SuicaHistory history, SuicaHistoryViewModel* model) {
-    FuriString* buffer = furi_string_alloc();
-
-    // Entry
-    switch(history.entry_line.type) {
-    case SuicaKeikyu:
-        canvas_draw_disc(canvas, 24, 38, 24);
-        canvas_set_color(canvas, ColorWhite);
-        canvas_draw_disc(canvas, 24, 38, 21);
-        canvas_set_color(canvas, ColorBlack);
-        canvas_set_font(canvas, FontKeyboard);
-        canvas_draw_icon(canvas, 16, 24, history.entry_line.logo_icon);
-        canvas_set_font(canvas, FontBigNumbers);
-        furi_string_printf(buffer, "%02d", history.entry_station.station_number);
-        canvas_draw_str(canvas, 13, 54, furi_string_get_cstr(buffer));
-        break;
-    case SuicaTokyoMonorail:
-        canvas_draw_rbox(canvas, 8, 22, 34, 34, 7);
-        canvas_set_color(canvas, ColorWhite);
-        canvas_draw_box(canvas, 12, 26, 26, 26);
-        canvas_set_color(canvas, ColorBlack);
-        canvas_set_font(canvas, FontPrimary);
-        canvas_draw_str_aligned(
-            canvas, 25, 35, AlignCenter, AlignBottom, history.entry_line.short_name);
-        canvas_set_font(canvas, FontBigNumbers);
-        furi_string_printf(buffer, "%02d", history.entry_station.station_number);
-        canvas_draw_str(canvas, 14, 51, furi_string_get_cstr(buffer));
-        break;
-    case SuicaJREast:
-        if(!furi_string_equal_str(history.entry_station.jr_header, "0")) {
-            canvas_draw_rbox(canvas, 4, 13, 42, 51, 10);
-            canvas_set_color(canvas, ColorWhite);
-            canvas_set_font(canvas, FontPrimary);
-            canvas_draw_str_aligned(
-                canvas,
-                25,
-                24,
-                AlignCenter,
-                AlignBottom,
-                furi_string_get_cstr(history.entry_station.jr_header));
-            canvas_draw_rbox(canvas, 8, 26, 34, 34, 7);
-            canvas_set_color(canvas, ColorBlack);
-            canvas_draw_frame(canvas, 12, 30, 26, 26);
-            canvas_set_font(canvas, FontKeyboard);
-            canvas_draw_str_aligned(
-                canvas, 25, 39, AlignCenter, AlignBottom, history.entry_line.short_name);
-            canvas_set_font(canvas, FontBigNumbers);
-            furi_string_printf(buffer, "%02d", history.entry_station.station_number);
-            canvas_draw_str(canvas, 14, 54, furi_string_get_cstr(buffer));
-        } else {
-            canvas_draw_rframe(canvas, 8, 22, 34, 34, 7);
-            canvas_draw_frame(canvas, 12, 26, 26, 26);
-            canvas_set_font(canvas, FontKeyboard);
-            canvas_draw_str_aligned(
-                canvas, 25, 35, AlignCenter, AlignBottom, history.entry_line.short_name);
-            canvas_set_font(canvas, FontBigNumbers);
-            furi_string_printf(buffer, "%02d", history.entry_station.station_number);
-            canvas_draw_str(canvas, 14, 50, furi_string_get_cstr(buffer));
-        }
-        break;
-    case SuicaJRCentral:
-        canvas_set_color(canvas, ColorBlack);
-        canvas_draw_box(canvas, 8, 22, 34, 34);
-        canvas_set_color(canvas, ColorWhite);
-        canvas_set_font(canvas, FontPrimary);
-        canvas_draw_str_aligned(
-            canvas,
-            24 + history.entry_line.logo_offset[0],
-            33 + history.entry_line.logo_offset[1],
-            AlignCenter,
-            AlignBottom,
-            history.entry_line.short_name);
-        canvas_draw_box(canvas, 11, 35, 28, 18);
-        canvas_set_color(canvas, ColorBlack);
-        canvas_set_font(canvas, FontBigNumbers);
-        furi_string_printf(buffer, "%02d", history.entry_station.station_number);
-        canvas_draw_str(canvas, 14, 51, furi_string_get_cstr(buffer));
-        break;
-    case SuicaJRKyushu:
-        canvas_set_color(canvas, ColorBlack);
-        canvas_draw_rbox(canvas, 8, 22, 34, 34, 3);
-        canvas_set_color(canvas, ColorWhite);
-        canvas_set_font(canvas, FontPrimary);
-        canvas_draw_str_aligned(
-            canvas,
-            25 + history.entry_line.logo_offset[0],
-            32 + history.entry_line.logo_offset[1],
-            AlignCenter,
-            AlignBottom,
-            furi_string_get_cstr(history.entry_station.jr_header));
-        canvas_draw_rbox(canvas, 10, 34, 30, 20, 2);
-        canvas_set_color(canvas, ColorBlack);
-        canvas_set_font(canvas, FontBigNumbers);
-        furi_string_printf(buffer, "%02d", history.entry_station.station_number);
-        canvas_draw_str(canvas, 14, 51, furi_string_get_cstr(buffer));
-        break;
-    case SuicaJRWest:
-        canvas_set_color(canvas, ColorBlack);
-        canvas_draw_box(canvas, 7, 18, 36, 36);
-        canvas_set_color(canvas, ColorWhite);
-        canvas_set_custom_u8g2_font(canvas, u8g2_font_JRWest15);
-        canvas_draw_str(
-            canvas,
-            18 + history.entry_line.logo_offset[0],
-            36 + history.entry_line.logo_offset[1],
-            history.entry_line.short_name);
-        canvas_set_font(canvas, FontBigNumbers);
-        furi_string_printf(buffer, "%02d", history.entry_station.station_number);
-        canvas_draw_str(canvas, 14, 52, furi_string_get_cstr(buffer));
-        canvas_set_color(canvas, ColorBlack);
-        break;
-    case SuicaTokyoMetro:
-    case SuicaToei:
-        canvas_draw_disc(canvas, 24, 38, 24);
-        canvas_set_color(canvas, ColorWhite);
-        canvas_draw_disc(canvas, 24, 38, 19);
-        canvas_set_color(canvas, ColorBlack);
-        canvas_set_font(canvas, FontBigNumbers);
-        canvas_draw_icon(
-            canvas,
-            17 + history.entry_line.logo_offset[0],
-            22 + history.entry_line.logo_offset[1],
-            history.entry_line.logo_icon);
-        furi_string_printf(buffer, "%02d", history.entry_station.station_number);
-        canvas_draw_str(canvas, 13, 53, furi_string_get_cstr(buffer));
-        break;
-    case SuicaTWR:
-        canvas_draw_circle(canvas, 24, 38, 24);
-        canvas_draw_circle(canvas, 24, 38, 20);
-        canvas_draw_disc(canvas, 24, 38, 18);
-
-        // supplement the circle
-        canvas_draw_line(canvas, 39, 49, 35, 53);
-        canvas_draw_line(canvas, 13, 23, 9, 27);
-        canvas_draw_line(canvas, 39, 27, 35, 23);
-        canvas_draw_line(canvas, 13, 53, 9, 49);
-
-        canvas_set_color(canvas, ColorWhite);
-        canvas_draw_icon(canvas, 21, 23, history.entry_line.logo_icon);
-        canvas_set_font(canvas, FontBigNumbers);
-        furi_string_printf(buffer, "%02d", history.entry_station.station_number);
-        canvas_draw_str(canvas, 13, 53, furi_string_get_cstr(buffer));
-        canvas_set_color(canvas, ColorBlack);
-        break;
-    case SuicaYurikamome:
-        canvas_draw_circle(canvas, 24, 38, 24);
-        canvas_draw_disc(canvas, 24, 38, 21);
-
-        canvas_set_color(canvas, ColorWhite);
-        canvas_draw_icon(canvas, 20, 22, history.entry_line.logo_icon);
-        canvas_set_font(canvas, FontBigNumbers);
-        furi_string_printf(buffer, "%02d", history.entry_station.station_number);
-        canvas_draw_str(canvas, 14, 53, furi_string_get_cstr(buffer));
-        canvas_set_color(canvas, ColorBlack);
-        break;
-    case SuicaTokyu:
-        canvas_draw_rbox(canvas, 8, 21, 34, 34, 7);
-        canvas_set_color(canvas, ColorWhite);
-        canvas_set_font(canvas, FontPrimary);
-        canvas_draw_str_aligned(
-            canvas, 24, 33, AlignCenter, AlignBottom, history.entry_line.short_name);
-        canvas_set_font(canvas, FontBigNumbers);
-        furi_string_printf(buffer, "%02d", history.entry_station.station_number);
-        canvas_draw_str(canvas, 14, 51, furi_string_get_cstr(buffer));
-        canvas_set_color(canvas, ColorBlack);
-        break;
-    case SuicaOsakaMetro:
-        suica_draw_osaka_metro_badge(canvas, 24, &history.entry_line, &history.entry_station);
-        break;
-    case SuicaJRPageOneOnly:
-    case SuicaAoimoriPageOneOnly:
-    case SuicaShinanoPageOneOnly:
-    case SuicaETRPageOneOnly:
-    case SuicaRailwayTypeMax:
-        canvas_draw_circle(canvas, 24, 38, 24);
-        canvas_draw_circle(canvas, 24, 38, 19);
-        canvas_draw_icon(canvas, 14, 22, &I_Suica_QuestionMarkBig);
-        break;
-    default:
-        break;
-    }
-
-    // Exit
-    switch(history.exit_line.type) {
-    case SuicaKeikyu:
-        canvas_draw_disc(canvas, 103, 38, 24);
-        canvas_set_color(canvas, ColorWhite);
-        canvas_draw_disc(canvas, 103, 38, 21);
-        canvas_set_color(canvas, ColorBlack);
-        canvas_draw_icon(canvas, 95, 24, history.exit_line.logo_icon);
-        canvas_set_font(canvas, FontBigNumbers);
-        furi_string_printf(buffer, "%02d", history.exit_station.station_number);
-        canvas_draw_str(canvas, 92, 54, furi_string_get_cstr(buffer));
-        break;
-    case SuicaTokyoMonorail:
-        canvas_draw_rbox(canvas, 85, 22, 34, 34, 7);
-        canvas_set_color(canvas, ColorWhite);
-        canvas_draw_box(canvas, 89, 26, 26, 26);
-        canvas_set_color(canvas, ColorBlack);
-        canvas_set_font(canvas, FontPrimary);
-        canvas_draw_str_aligned(
-            canvas, 102, 35, AlignCenter, AlignBottom, history.exit_line.short_name);
-        canvas_set_font(canvas, FontBigNumbers);
-        furi_string_printf(buffer, "%02d", history.exit_station.station_number);
-        canvas_draw_str(canvas, 91, 51, furi_string_get_cstr(buffer));
-        break;
-    case SuicaJREast:
-        if(!furi_string_equal_str(history.exit_station.jr_header, "0")) {
-            canvas_draw_rbox(canvas, 81, 13, 42, 51, 10);
-            canvas_set_color(canvas, ColorWhite);
-            canvas_set_font(canvas, FontPrimary);
-            canvas_draw_str_aligned(
-                canvas,
-                101,
-                24,
-                AlignCenter,
-                AlignBottom,
-                furi_string_get_cstr(history.exit_station.jr_header));
-            canvas_draw_rbox(canvas, 85, 26, 34, 34, 7);
-            canvas_set_color(canvas, ColorBlack);
-            canvas_draw_frame(canvas, 89, 30, 26, 26);
-            canvas_set_font(canvas, FontKeyboard);
-            canvas_draw_str_aligned(
-                canvas, 102, 39, AlignCenter, AlignBottom, history.exit_line.short_name);
-            canvas_set_font(canvas, FontBigNumbers);
-            furi_string_printf(buffer, "%02d", history.exit_station.station_number);
-            canvas_draw_str(canvas, 91, 54, furi_string_get_cstr(buffer));
-        } else {
-            canvas_draw_rframe(canvas, 85, 22, 34, 34, 7);
-            canvas_draw_frame(canvas, 89, 26, 26, 26);
-            canvas_set_font(canvas, FontKeyboard);
-            canvas_draw_str_aligned(
-                canvas, 102, 35, AlignCenter, AlignBottom, history.exit_line.short_name);
-            canvas_set_font(canvas, FontBigNumbers);
-            furi_string_printf(buffer, "%02d", history.exit_station.station_number);
-            canvas_draw_str(canvas, 91, 50, furi_string_get_cstr(buffer));
-        }
-        break;
-    case SuicaJRCentral:
-        canvas_set_color(canvas, ColorBlack);
-        canvas_draw_box(canvas, 86, 22, 34, 34);
-        canvas_set_color(canvas, ColorWhite);
-        canvas_set_font(canvas, FontPrimary);
-        canvas_draw_str_aligned(
-            canvas,
-            102 + history.exit_line.logo_offset[0],
-            33 + history.exit_line.logo_offset[1],
-            AlignCenter,
-            AlignBottom,
-            history.exit_line.short_name);
-        canvas_draw_box(canvas, 89, 35, 28, 18);
-        canvas_set_color(canvas, ColorBlack);
-        canvas_set_font(canvas, FontBigNumbers);
-        furi_string_printf(buffer, "%02d", history.exit_station.station_number);
-        canvas_draw_str(canvas, 92, 51, furi_string_get_cstr(buffer));
-        break;
-    case SuicaJRKyushu:
-        canvas_set_color(canvas, ColorBlack);
-        canvas_draw_rbox(canvas, 86, 22, 34, 34, 3);
-        canvas_set_color(canvas, ColorWhite);
-        canvas_set_font(canvas, FontPrimary);
-        canvas_draw_str_aligned(
-            canvas,
-            103 + history.exit_line.logo_offset[0],
-            32 + history.exit_line.logo_offset[1],
-            AlignCenter,
-            AlignBottom,
-            furi_string_get_cstr(history.exit_station.jr_header));
-        canvas_draw_rbox(canvas, 88, 34, 30, 20, 2);
-        canvas_set_color(canvas, ColorBlack);
-        canvas_set_font(canvas, FontBigNumbers);
-        furi_string_printf(buffer, "%02d", history.exit_station.station_number);
-        canvas_draw_str(canvas, 92, 51, furi_string_get_cstr(buffer));
-        break;
-    case SuicaJRWest:
-        canvas_set_color(canvas, ColorBlack);
-        canvas_draw_box(canvas, 85, 18, 36, 36);
-        canvas_set_color(canvas, ColorWhite);
-        canvas_set_custom_u8g2_font(canvas, u8g2_font_JRWest15);
-        canvas_draw_str(
-            canvas,
-            96 + history.exit_line.logo_offset[0],
-            36 + history.exit_line.logo_offset[1],
-            history.exit_line.short_name);
-        canvas_set_font(canvas, FontBigNumbers);
-        furi_string_printf(buffer, "%02d", history.exit_station.station_number);
-        canvas_draw_str(canvas, 92, 52, furi_string_get_cstr(buffer));
-        canvas_set_color(canvas, ColorBlack);
-        break;
-    case SuicaTokyoMetro:
-    case SuicaToei:
-        canvas_draw_disc(canvas, 103, 38, 24);
-        canvas_set_color(canvas, ColorWhite);
-        canvas_draw_disc(canvas, 103, 38, 19);
-        canvas_set_color(canvas, ColorBlack);
-        canvas_draw_icon(
-            canvas,
-            96 + history.exit_line.logo_offset[0],
-            22 + history.exit_line.logo_offset[1],
-            history.exit_line.logo_icon);
-        canvas_set_font(canvas, FontBigNumbers);
-        furi_string_printf(buffer, "%02d", history.exit_station.station_number);
-        canvas_draw_str(canvas, 92, 53, furi_string_get_cstr(buffer));
-        break;
-    case SuicaTWR:
-        canvas_draw_circle(canvas, 103, 38, 24);
-        canvas_draw_circle(canvas, 103, 38, 20);
-        canvas_draw_disc(canvas, 103, 38, 18);
-
-        // supplement the circle
-        canvas_draw_line(canvas, 118, 49, 114, 53);
-        canvas_draw_line(canvas, 118, 27, 114, 23);
-        canvas_draw_line(canvas, 92, 23, 88, 27);
-        canvas_draw_line(canvas, 92, 53, 88, 49);
-
-        canvas_set_color(canvas, ColorWhite);
-        canvas_draw_icon(canvas, 100, 23, history.exit_line.logo_icon);
-        canvas_set_font(canvas, FontBigNumbers);
-        furi_string_printf(buffer, "%02d", history.exit_station.station_number);
-        canvas_draw_str(canvas, 92, 53, furi_string_get_cstr(buffer));
-        canvas_set_color(canvas, ColorBlack);
-        break;
-    case SuicaYurikamome:
-        canvas_draw_circle(canvas, 103, 38, 24);
-        canvas_draw_disc(canvas, 103, 38, 21);
-
-        canvas_set_color(canvas, ColorWhite);
-        canvas_draw_icon(canvas, 99, 22, history.exit_line.logo_icon);
-        canvas_set_font(canvas, FontBigNumbers);
-        furi_string_printf(buffer, "%02d", history.exit_station.station_number);
-        canvas_draw_str(canvas, 93, 53, furi_string_get_cstr(buffer));
-        canvas_set_color(canvas, ColorBlack);
-        break;
-    case SuicaTokyu:
-        canvas_draw_rbox(canvas, 86, 21, 34, 34, 7);
-        canvas_set_color(canvas, ColorWhite);
-        canvas_set_font(canvas, FontPrimary);
-        canvas_draw_str_aligned(
-            canvas, 103, 33, AlignCenter, AlignBottom, history.exit_line.short_name);
-        canvas_set_font(canvas, FontBigNumbers);
-        furi_string_printf(buffer, "%02d", history.exit_station.station_number);
-        canvas_draw_str(canvas, 92, 51, furi_string_get_cstr(buffer));
-        canvas_set_color(canvas, ColorBlack);
-        break;
-    case SuicaOsakaMetro:
-        suica_draw_osaka_metro_badge(canvas, 103, &history.exit_line, &history.exit_station);
-        break;
-    case SuicaJRPageOneOnly:
-    case SuicaAoimoriPageOneOnly:
-    case SuicaShinanoPageOneOnly:
-    case SuicaETRPageOneOnly:
-    case SuicaRailwayTypeMax:
-        canvas_draw_circle(canvas, 103, 38, 24);
-        canvas_draw_circle(canvas, 103, 38, 19);
-        canvas_draw_icon(canvas, 93, 22, &I_Suica_QuestionMarkBig);
-    default:
-        break;
-    }
+    suica_draw_station_badge(canvas, false, &history.entry_line, &history.entry_station);
+    suica_draw_station_badge(canvas, true, &history.exit_line, &history.exit_station);
 
     uint8_t arrow_bits[3] = {0b100, 0b010, 0b001};
 
@@ -693,8 +462,6 @@ static void
         67,
         32,
         (current_arrow_bits & 0b001) ? &I_Suica_FilledArrowRight : &I_Suica_EmptyArrowRight);
-
-    furi_string_free(buffer);
 }
 
 static void
@@ -750,6 +517,53 @@ static void
         (current_intertic_bits & 0b00000100) ? &I_Suica_PlusStar : &I_Suica_Nothing);
 }
 
+// One sprite of an animation, drawn at x, y from frame "first" to frame "last".
+// Frames count from 1. Later rows are drawn on top, ColorWhite erases.
+typedef struct {
+    const Icon* icon;
+    uint8_t x;
+    uint8_t y;
+    uint8_t first;
+    uint8_t last;
+    Color color;
+} SuicaSprite;
+
+static void suica_draw_sprites(
+    Canvas* canvas,
+    const SuicaSprite* sprites,
+    size_t sprite_count,
+    uint8_t frame) {
+    for(size_t i = 0; i < sprite_count; i++) {
+        const SuicaSprite* sprite = &sprites[i];
+        if(frame < sprite->first || frame > sprite->last) continue;
+        canvas_set_color(canvas, sprite->color);
+        canvas_draw_icon(canvas, sprite->x, sprite->y, sprite->icon);
+    }
+    canvas_set_color(canvas, ColorBlack);
+}
+
+#define SUICA_VENDING_MACHINE_FRAMES 6
+
+static const SuicaSprite suica_vending_machine[] = {
+    {&I_Suica_VendingMachine, 4, 12, 1, SUICA_VENDING_MACHINE_FRAMES, ColorBlack},
+
+    // The window: the drinks turn and the shelves slide
+    {&I_Suica_VendingWindow1, 7, 23, 1, 1, ColorBlack},
+    {&I_Suica_VendingWindow2, 7, 23, 2, 2, ColorBlack},
+    {&I_Suica_VendingWindow3, 7, 23, 3, 3, ColorBlack},
+    {&I_Suica_VendingWindow4, 7, 23, 4, 4, ColorBlack},
+    {&I_Suica_VendingWindow5, 7, 23, 5, 5, ColorBlack},
+    {&I_Suica_VendingWindow6, 7, 23, 6, 6, ColorBlack},
+
+    // The card reader lights up
+    {&I_Suica_VendingReader1, 32, 49, 1, 1, ColorBlack},
+    {&I_Suica_VendingReader2, 32, 49, 2, 2, ColorBlack},
+    {&I_Suica_VendingReader3, 32, 49, 3, 3, ColorBlack},
+    {&I_Suica_VendingReader4, 32, 49, 4, 4, ColorBlack},
+    {&I_Suica_VendingReader5, 32, 49, 5, 5, ColorBlack},
+    {&I_Suica_VendingReader6, 32, 49, 6, 6, ColorBlack},
+};
+
 static void suica_draw_vending_machine_page_1(
     Canvas* canvas,
     SuicaHistory history,
@@ -784,29 +598,11 @@ static void suica_draw_vending_machine_page_1(
     canvas_draw_line(canvas, 62, 12, 59, 9);
 
     // Vending Machine
-    switch(model->animator_tick % 6) {
-    case 0:
-        canvas_draw_icon(canvas, 4, 12, &I_Suica_VendingMachine1);
-        break;
-    case 1:
-        canvas_draw_icon(canvas, 4, 12, &I_Suica_VendingMachine2);
-        break;
-    case 2:
-        canvas_draw_icon(canvas, 4, 12, &I_Suica_VendingMachine3);
-        break;
-    case 3:
-        canvas_draw_icon(canvas, 4, 12, &I_Suica_VendingMachine4);
-        break;
-    case 4:
-        canvas_draw_icon(canvas, 4, 12, &I_Suica_VendingMachine5);
-        break;
-    case 5:
-        canvas_draw_icon(canvas, 4, 12, &I_Suica_VendingMachine6);
-        break;
-    default:
-        canvas_draw_icon(canvas, 4, 12, &I_Suica_VendingMachine1);
-        break;
-    }
+    suica_draw_sprites(
+        canvas,
+        suica_vending_machine,
+        COUNT_OF(suica_vending_machine),
+        model->animator_tick % SUICA_VENDING_MACHINE_FRAMES + 1);
 
     // Machine Code
     canvas_set_font(canvas, FontPrimary);
@@ -856,31 +652,6 @@ static void suica_draw_vending_machine_page_1(
         break;
     }
     furi_string_free(buffer);
-}
-
-// One sprite of an animation, drawn at x, y from frame "first" to frame "last".
-// Frames count from 1. Later rows are drawn on top, ColorWhite erases.
-typedef struct {
-    const Icon* icon;
-    uint8_t x;
-    uint8_t y;
-    uint8_t first;
-    uint8_t last;
-    Color color;
-} SuicaSprite;
-
-static void suica_draw_sprites(
-    Canvas* canvas,
-    const SuicaSprite* sprites,
-    size_t sprite_count,
-    uint8_t frame) {
-    for(size_t i = 0; i < sprite_count; i++) {
-        const SuicaSprite* sprite = &sprites[i];
-        if(frame < sprite->first || frame > sprite->last) continue;
-        canvas_set_color(canvas, sprite->color);
-        canvas_draw_icon(canvas, sprite->x, sprite->y, sprite->icon);
-    }
-    canvas_set_color(canvas, ColorBlack);
 }
 
 #define SUICA_VENDING_PAGE_2_FRAMES 14
@@ -1460,6 +1231,64 @@ static void suica_history_draw_callback(Canvas* canvas, void* model) {
     furi_string_free(buffer);
 }
 
+#define SUICA_LOG_VISIBLE_ROWS   5
+#define SUICA_LOG_ROW_HEIGHT     10
+#define SUICA_LOG_ROWS_PER_ENTRY 3 // "Log 00:" and two rows of bytes
+#define SUICA_LOG_BYTES_PER_ROW  8
+
+static uint8_t suica_log_row_count(const SuicaLogViewModel* model) {
+    return 1 + model->entry_count * SUICA_LOG_ROWS_PER_ENTRY; // The first row is the title
+}
+
+// The raw history, drawn straight from the card data so that it needs no memory of its own
+static void suica_log_draw_callback(Canvas* canvas, void* _model) {
+    const SuicaLogViewModel* model = _model;
+    uint8_t row_count = suica_log_row_count(model);
+
+    for(uint8_t i = 0; i < SUICA_LOG_VISIBLE_ROWS && model->row + i < row_count; i++) {
+        uint8_t row = model->row + i;
+        uint8_t y = 8 + i * SUICA_LOG_ROW_HEIGHT;
+        if(row == 0) {
+            canvas_set_font(canvas, FontPrimary);
+            canvas_draw_str(canvas, 0, y, "Japan Transit IC");
+            continue;
+        }
+
+        uint8_t entry = (row - 1) / SUICA_LOG_ROWS_PER_ENTRY;
+        uint8_t entry_row = (row - 1) % SUICA_LOG_ROWS_PER_ENTRY;
+        char text[8];
+        if(entry_row == 0) {
+            snprintf(text, sizeof(text), "Log %02X:", entry);
+            canvas_set_font(canvas, FontSecondary);
+            canvas_draw_str(canvas, 0, y, text);
+            continue;
+        }
+
+        // 8 bytes of 12 pixels and 7 gaps of 4 pixels fill the screen up to the scroll bar
+        const uint8_t* bytes =
+            &model->travel_history
+                 [entry * FELICA_DATA_BLOCK_SIZE + (entry_row - 1) * SUICA_LOG_BYTES_PER_ROW];
+        canvas_set_font(canvas, FontKeyboard);
+        for(uint8_t j = 0; j < SUICA_LOG_BYTES_PER_ROW; j++) {
+            snprintf(text, sizeof(text), "%02X", bytes[j]);
+            canvas_draw_str(canvas, j * 16, y, text);
+        }
+    }
+
+    if(row_count > SUICA_LOG_VISIBLE_ROWS) {
+        elements_scrollbar_pos(
+            canvas,
+            128,
+            0,
+            SUICA_LOG_VISIBLE_ROWS * SUICA_LOG_ROW_HEIGHT,
+            model->row,
+            row_count - SUICA_LOG_VISIBLE_ROWS + 1);
+    }
+    canvas_set_font(canvas, FontSecondary); // The buttons use the current font
+    elements_button_center(canvas, "Parse");
+    elements_button_right(canvas, "Exit");
+}
+
 static void suica_view_history_timer_callback(void* context) {
     Metroflip* app = (Metroflip*)context;
     view_dispatcher_send_custom_event(app->view_dispatcher, 0);
@@ -1502,5 +1331,5 @@ static bool suica_view_history_custom_event_callback(uint32_t event, void* conte
 
 static uint32_t suica_navigation_raw_callback(void* _context) {
     UNUSED(_context);
-    return MetroflipViewWidget;
+    return SUICA_VIEW_LOG;
 }

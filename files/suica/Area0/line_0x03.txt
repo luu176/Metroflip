@@ -1,3 +1,4 @@
+LINE,Chuo Rapid,JREast,JC,0,0
 0x03,0x01,Chuo Rapid,Tokyo,1,TYO
 0x03,0x02,Chuo Rapid,Kanda,2,KND
 0x03,0x03,Chuo Rapid,Ochanomizu,3,0
@@ -31,6 +32,7 @@
 0x03,0x32,Chuo Rapid,Saruhashi,31,0
 0x03,0x33,Chuo Rapid,Otsuki,32,0
 ,,,,,
+LINE,Chuo Main,JREast,CO,0,0
 0x03,0x35,Chuo Main,Hatsukari,33,0
 0x03,0x37,Chuo Main,Sasago,34,0
 0x03,0x39,Chuo Main,Kai-Yamato,35,0
@@ -61,6 +63,7 @@
 0x03,0x58,Chuo Main,Midoriko,60,0
 0x03,0x5C,Chuo Main,Shiojiri,61,0
 ,,,,,
+LINE,Central Chuo,JRCentral,CF,0,0
 0x03,0x5E,Central Chuo,Seba,38,0
 0x03,0x5F,Central Chuo,Hideshio,37,0
 0x03,0x60,Central Chuo,Niekawa,36,0
@@ -100,6 +103,7 @@
 0x03,0x92,Central Chuo,Chikusa,3,0
 0x03,0x93,Central Chuo,Tsurumai,2,0
 ,,,,,
+LINE,Chuo-Sobu,JREast,JB,0,0
 0x03,0x03,Chuo-Sobu,Ochanomizu,18,0
 0x03,0x04,Chuo-Sobu,Suidobashi,17,0
 0x03,0x06,Chuo-Sobu,Iidabashi,16,0

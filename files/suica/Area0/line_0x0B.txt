@@ -1,3 +1,4 @@
+LINE,Sagano,JRWest,E,0,0
 0x0B,0x01,Sagano,Kyoto,1,0
 0x0B,0x02,Sagano,Umekoji-Kyotonishi,2,0
 0x0B,0x03,Sagano,Tambaguchi,3,0

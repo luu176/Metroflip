@@ -37,12 +37,10 @@ typedef struct {
 } Station;
 
 typedef struct {
-    uint8_t line_code;
-    int logo_offset[2];
-    const char* long_name;
-    uint8_t station_num;
+    char long_name[24];
+    char short_name[4]; // Line code, such as JY
     SuicaRailwayCompany type;
-    const char* short_name;
+    int8_t logo_offset[2];
     const Icon* logo_icon;
 } Railway;
 
@@ -75,3 +73,9 @@ typedef struct {
     uint8_t animator_tick; // Counter for the animations
     SuicaHistory history; // Current history entry
 } SuicaHistoryViewModel;
+
+typedef struct {
+    const uint8_t* travel_history; // Owned by SuicaHistoryViewModel
+    uint8_t entry_count;
+    uint8_t row; // First visible row
+} SuicaLogViewModel;

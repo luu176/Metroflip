@@ -1,3 +1,4 @@
+LINE,Ikegami,Tokyu,IK,0,0
 0xD1,0x02,Ikegami,Gotanda,1,0
 0xD1,0x03,Ikegami,Osakihirokouji,2,0
 0xD1,0x04,Ikegami,Togoshi-ginza,3,0

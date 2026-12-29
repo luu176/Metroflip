@@ -1,3 +1,4 @@
+LINE,Takasaki,JRPageOneOnly,,0,0
 0x04,0x01,Takasaki,Omiya,0,0
 0x04,0x03,Takasaki,Miyahara,0,0
 0x04,0x05,Takasaki,Ageo,0,0
@@ -19,6 +20,7 @@
 0x04,0x19,Takasaki,Kuragano,0,0
 0x04,0x1A,Takasaki,Takasaki,0,0
 
+LINE,Shin'etsu Main,JRPageOneOnly,,0,0
 0x04,0x1B,Shin'etsu Main,Kita-Takasaki,0,0
 0x04,0x1C,Shin'etsu Main,Gumma-Yawata,0,0
 0x04,0x1D,Shin'etsu Main,Annaka,0,0
@@ -27,12 +29,14 @@
 0x04,0x21,Shin'etsu Main,Nishi-Matsuida,0,0
 0x04,0x22,Shin'etsu Main,Yokokawa,0,0
 
+LINE,Shinetsu Main,JREast,SE,0,0
 0x04,0x34,Shinetsu Main,Shinonoi,9,0
 0x04,0x35,Shinetsu Main,Imai,10,0
 0x04,0x36,Shinetsu Main,Kawanakajima,11,0
 0x04,0x37,Shinetsu Main,Amori,12,0
 0x04,0x38,Shinetsu Main,Nagano,13,0
 
+LINE,Kita-Shinano,ShinanoPageOneOnly,,0,0
 0x04,0x39,Kita-Shinano,Kita-Nagano,0,0
 0x04,0x3A,Kita-Shinano,Sansai,0,0
 0x04,0x3B,Kita-Shinano,Toyono,0,0
@@ -41,6 +45,7 @@
 0x04,0x3F,Kita-Shinano,Kurohime,0,0
 0x04,0x40,Kita-Shinano,Myoko-Kogen,0,0
 
+LINE,Myoko Haneuma,ETRPageOneOnly,,0,0
 0x04,0x41,Myoko Haneuma,Sekiyama,0,0
 0x04,0x42,Myoko Haneuma,Nihongi,0,0
 0x04,0x44,Myoko Haneuma,Arai,0,0
@@ -50,6 +55,7 @@
 0x04,0x49,Myoko Haneuma,Takada,0,0
 0x04,0x4A,Myoko Haneuma,Kasugayama,0,0
 
+LINE,Shin'etsu Main,JRPageOneOnly,,0,0
 0x04,0x4B,Shin'etsu Main,Naoetsu,0,0
 0x04,0x4C,Shin'etsu Main,Kuroi,0,0
 0x04,0x4E,Shin'etsu Main,Saigata,0,0

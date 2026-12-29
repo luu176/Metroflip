@@ -1,3 +1,4 @@
+LINE,Shinjuku,Toei,S,2,0
 0xF1,0x01,Shinjuku,Shinjuku,1,0
 0xF1,0x02,Shinjuku,Shinjuku-sanchome,2,0
 0xF1,0x03,Shinjuku,Akebonobashi,3,0

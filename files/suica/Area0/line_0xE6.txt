@@ -1,3 +1,4 @@
+LINE,Hanzomon,TokyoMetro,Z,2,1
 0xE6,0x21,Hanzomon,Shibuya,1,0
 0xE6,0x22,Hanzomon,Omotesando,2,0
 0xE6,0x23,Hanzomon,Aoyama-itchome,3,0

@@ -1,3 +1,4 @@
+LINE,Toyoko,Tokyu,TY,0,0
 0xCE,0x02,Toyoko,Sakuragicho,23,0
 0xCE,0x03,Toyoko,Takashimacho,22,0
 0xCE,0x05,Toyoko,Yokohama,21,0

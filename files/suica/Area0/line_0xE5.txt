@@ -1,3 +1,4 @@
+LINE,Marunouchi,TokyoMetro,M,0,1
 0xE5,0x21,Marunouchi,Ikebukuro,25,0
 0xE5,0x23,Marunouchi,Shin-otsuka,24,0
 0xE5,0x24,Marunouchi,Myogadani,23,0
@@ -24,6 +25,7 @@
 0xE5,0x3A,Marunouchi,Minami-asagaya,2,0
 0xE5,0x3C,Marunouchi,Ogikubo,1,0
 ,,,,,
+LINE,M Honancho,TokyoMetro,Mb,-5,1
 0xE5,0x41,M Honancho,Nakano-sakaue,6,0
 0xE5,0x42,M Honancho,Nakano-shimbashi,5,0
 0xE5,0x43,M Honancho,Nakano-fujimicho,4,0

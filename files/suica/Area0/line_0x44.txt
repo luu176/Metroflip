@@ -1,3 +1,4 @@
+LINE,Takayama,JRCentral,CG,0,0
 0x44,0x02,Takayama,Gifu,0,0
 0x44,0x03,Takayama,Nagamori,1,0
 0x44,0x04,Takayama,Naka,2,0
