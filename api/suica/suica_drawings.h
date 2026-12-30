@@ -83,6 +83,7 @@
 #define PROCESSING_ENTRY_AND_POS_WITH_PART_CASH 0xCB
 
 #define ARROW_ANIMATION_FRAME_MS 350
+#define SUICA_SIGN_FRAME_MS      70 // The text of the bus sign moves in smaller steps
 
 typedef enum {
     SuicaRedrawScreen,
@@ -1071,9 +1072,211 @@ static void
     furi_string_free(buffer);
 }
 
-/* Bus rides have no bespoke artwork - show the decoded line/stop codes
-   instead of a blank body (drawn on pages 0 and 1). */
-static void suica_draw_bus_page(Canvas* canvas, SuicaHistory history, bool japanese) {
+#define SUICA_BUS_FRAMES 11
+
+static const SuicaSprite suica_bus[] = {
+    {&I_Suica_BusBackground, 0, 12, 1, SUICA_BUS_FRAMES, ColorBlack},
+
+    // The hand straps swing
+    {&I_Suica_BusStraps1, 60, 48, 1, 1, ColorBlack},
+    {&I_Suica_BusStraps2, 60, 48, 2, 2, ColorBlack},
+    {&I_Suica_BusStraps3, 60, 48, 3, 3, ColorBlack},
+    {&I_Suica_BusStraps4, 60, 48, 4, 4, ColorBlack},
+    {&I_Suica_BusStraps5, 60, 48, 5, 5, ColorBlack},
+    {&I_Suica_BusStraps6, 60, 48, 6, 6, ColorBlack},
+    {&I_Suica_BusStraps7, 60, 48, 7, 7, ColorBlack},
+    {&I_Suica_BusStraps8, 60, 48, 8, 8, ColorBlack},
+    {&I_Suica_BusStraps9, 60, 48, 9, 9, ColorBlack},
+    {&I_Suica_BusStraps10, 60, 48, 10, 10, ColorBlack},
+    {&I_Suica_BusStraps1, 60, 48, 11, 11, ColorBlack},
+
+    // The bump knocked off the driver's cap
+    {&I_Suica_BusDriver1, 18, 39, 1, 2, ColorBlack},
+    {&I_Suica_BusDriver2, 18, 39, 3, 3, ColorBlack},
+    {&I_Suica_BusDriver3, 18, 38, 4, 4, ColorBlack},
+    {&I_Suica_BusDriver4, 18, 40, 5, 5, ColorBlack},
+    {&I_Suica_BusDriver5, 18, 41, 6, 6, ColorBlack},
+    {&I_Suica_BusDriver6, 17, 39, 7, 7, ColorBlack},
+    {&I_Suica_BusDriver7, 17, 39, 8, 8, ColorBlack},
+    {&I_Suica_BusDriver8, 18, 39, 9, 9, ColorBlack},
+    {&I_Suica_BusDriver9, 18, 39, 10, 10, ColorBlack},
+    {&I_Suica_BusDriver1, 18, 39, 11, 11, ColorBlack},
+};
+
+// The lifted part of the flag, it replaces a part of the bottom edge
+typedef struct {
+    const Icon* hem; // Erased first, so the fold keeps a gap to the logo
+    const Icon* fold;
+    uint8_t position; // 0 is at the left corner, 100 at the right corner
+} SuicaFlagFold;
+
+static const SuicaFlagFold suica_flag_folds[SUICA_BUS_FRAMES + 1] = {
+    [2] = {&I_Suica_BusFlagHem1, &I_Suica_BusFlagFold1, 100},
+    [3] = {&I_Suica_BusFlagHem2, &I_Suica_BusFlagFold2, 88},
+    [4] = {&I_Suica_BusFlagHem2, &I_Suica_BusFlagFold2, 65},
+    [5] = {&I_Suica_BusFlagHem3, &I_Suica_BusFlagFold3, 25},
+    [6] = {&I_Suica_BusFlagHem4, &I_Suica_BusFlagFold4, 0},
+    [7] = {&I_Suica_BusFlagHem5, &I_Suica_BusFlagFold5, 0},
+    [8] = {&I_Suica_BusFlagHem6, &I_Suica_BusFlagFold6, 0},
+    [9] = {&I_Suica_BusFlagHem7, &I_Suica_BusFlagFold7, 0},
+};
+
+#define SUICA_FLAG_TOP   32
+#define SUICA_FLAG_RIGHT 116
+
+// A flag around the logo. Its top right corner stays, so a bigger logo makes it grow to
+// the left and down. The erased pixel around it shows that it hangs in front.
+static void suica_draw_flag(Canvas* canvas, const Icon* logo, uint8_t frame) {
+    const uint8_t left = SUICA_FLAG_RIGHT - icon_get_width(logo) - 3;
+    const uint8_t bottom = SUICA_FLAG_TOP + icon_get_height(logo) + 4;
+    const uint8_t width = SUICA_FLAG_RIGHT - left + 1;
+
+    canvas_set_color(canvas, ColorWhite);
+    canvas_draw_box(canvas, left - 1, SUICA_FLAG_TOP, width + 2, bottom - SUICA_FLAG_TOP);
+    canvas_draw_box(canvas, left, bottom, width, 1);
+    canvas_draw_box(canvas, left + 1, bottom + 1, width - 2, 1);
+
+    canvas_set_color(canvas, ColorBlack);
+    canvas_draw_line(canvas, left, SUICA_FLAG_TOP, left, bottom - 2);
+    canvas_draw_dot(canvas, left + 1, bottom - 1);
+    canvas_draw_line(canvas, left + 2, bottom, SUICA_FLAG_RIGHT - 2, bottom);
+    canvas_draw_dot(canvas, SUICA_FLAG_RIGHT - 1, bottom - 1);
+    canvas_draw_line(canvas, SUICA_FLAG_RIGHT, SUICA_FLAG_TOP, SUICA_FLAG_RIGHT, bottom - 2);
+    canvas_draw_icon(canvas, left + 2, SUICA_FLAG_TOP + 2, logo);
+
+    const SuicaFlagFold* fold = &suica_flag_folds[frame];
+    if(!fold->fold) return;
+    const uint8_t space = width - icon_get_width(fold->fold);
+    uint8_t x = (space * fold->position + 50) / 100;
+    if(fold->position > 0 && fold->position < 100) x = CLAMP(x, space - 2, 2); // Not a corner
+    const uint8_t y = bottom + 1 - icon_get_height(fold->fold);
+    canvas_set_color(canvas, ColorWhite);
+    canvas_draw_icon(canvas, left + x, y, fold->hem);
+    canvas_set_color(canvas, ColorBlack);
+    canvas_draw_icon(canvas, left + x, y, fold->fold);
+}
+
+#define SUICA_SIGN_X      12
+#define SUICA_SIGN_Y      14
+#define SUICA_SIGN_WIDTH  104
+#define SUICA_SIGN_HEIGHT 16
+#define SUICA_SIGN_SPEED  2 // Pixels per tick
+#define SUICA_SIGN_HOLD   28 // Ticks that a text stands still, 2 seconds
+#define SUICA_SIGN_ROLL   (SUICA_SIGN_HEIGHT / SUICA_SIGN_SPEED)
+
+typedef struct {
+    const uint8_t* pixels; // NULL draws text in the built-in font
+    const char* text;
+    uint8_t y; // Empty rows above the text
+    uint8_t height;
+    uint16_t width;
+} SuicaSignText;
+
+// Pixels that are cut off at the right end of the sign
+static uint16_t suica_sign_overflow(const SuicaSignText* text) {
+    return text->width > SUICA_SIGN_WIDTH ? text->width - SUICA_SIGN_WIDTH : 0;
+}
+
+// A text that fits is centered, a longer one starts at the left end
+static void
+    suica_draw_sign_text(Canvas* canvas, const SuicaSignText* text, uint16_t scroll, int8_t roll) {
+    int32_t x = SUICA_SIGN_X - scroll;
+    if(text->width < SUICA_SIGN_WIDTH) x += (SUICA_SIGN_WIDTH - text->width) / 2;
+    int32_t y = SUICA_SIGN_Y + text->y + roll;
+    if(text->pixels) {
+        canvas_draw_xbm(canvas, x, y, SUICA_SIGN_BYTES_PER_ROW * 8, text->height, text->pixels);
+    } else {
+        canvas_draw_str(canvas, x, y + text->height, text->text);
+    }
+}
+
+static SuicaSignText suica_sign_text_english(Canvas* canvas, const char* text) {
+    return (SuicaSignText){NULL, text, 4, 8, canvas_string_width(canvas, text)};
+}
+
+// Shows the stop and the company in turns. A long name slides to its end, then the next
+// one rolls in from below. Draws outside of the sign too, so it goes under the bus.
+static void suica_draw_bus_sign(Canvas* canvas, SuicaBusSign* sign) {
+    SuicaSignText texts[2];
+    uint8_t text_count = 0;
+    canvas_set_font(canvas, FontPrimary);
+    if(sign->stop_width) {
+        texts[text_count++] =
+            (SuicaSignText){sign->stop, NULL, 4, SUICA_JAPANESE_STATION_HEIGHT, sign->stop_width};
+    } else if(*sign->stop_english) {
+        texts[text_count++] = suica_sign_text_english(canvas, sign->stop_english);
+    }
+    if(sign->company_width) {
+        texts[text_count++] = (SuicaSignText){
+            sign->company, NULL, 2, SUICA_JAPANESE_LINE_HEIGHT, sign->company_width};
+    } else {
+        texts[text_count++] = suica_sign_text_english(canvas, sign->company_english);
+    }
+
+    canvas_draw_box(
+        canvas, SUICA_SIGN_X - 2, SUICA_SIGN_Y, SUICA_SIGN_WIDTH + 4, SUICA_SIGN_HEIGHT);
+    canvas_set_color(canvas, ColorWhite);
+    if(text_count == 1 && !suica_sign_overflow(&texts[0])) {
+        suica_draw_sign_text(canvas, &texts[0], 0, 0);
+    } else {
+        uint16_t tick = sign->tick;
+        uint8_t i = 0;
+        uint16_t overflow;
+        uint16_t stay;
+        while(true) {
+            overflow = suica_sign_overflow(&texts[i]);
+            stay = SUICA_SIGN_HOLD + (overflow + SUICA_SIGN_SPEED - 1) / SUICA_SIGN_SPEED;
+            if(overflow) stay += SUICA_SIGN_HOLD; // Stands still at both ends
+            if(tick < stay + SUICA_SIGN_ROLL) break;
+            tick -= stay + SUICA_SIGN_ROLL;
+            i++;
+            if(i == text_count) {
+                i = 0;
+                sign->tick = tick; // The next round
+            }
+        }
+        uint16_t scroll = 0;
+        if(tick > SUICA_SIGN_HOLD) {
+            scroll = MIN((tick - SUICA_SIGN_HOLD) * SUICA_SIGN_SPEED, overflow);
+        }
+        int8_t roll = tick < stay ? 0 : (tick - stay + 1) * SUICA_SIGN_SPEED;
+        suica_draw_sign_text(canvas, &texts[i], scroll, -roll);
+        if(roll) {
+            suica_draw_sign_text(
+                canvas, &texts[(i + 1) % text_count], 0, SUICA_SIGN_HEIGHT - roll);
+        }
+    }
+    canvas_set_color(canvas, ColorBlack);
+    // A moving text never lights up the outer 2 pixels of the sign
+    for(uint8_t i = 0; i < 2; i++) {
+        canvas_draw_frame(
+            canvas,
+            SUICA_SIGN_X - 2 + i,
+            SUICA_SIGN_Y + i,
+            SUICA_SIGN_WIDTH + 4 - 2 * i,
+            SUICA_SIGN_HEIGHT - 2 * i);
+    }
+    // The upper corners are cut, the margin follows them
+    canvas_draw_dot(canvas, 12, 16);
+    canvas_draw_dot(canvas, 115, 16);
+    canvas_set_color(canvas, ColorWhite);
+    canvas_draw_line(canvas, 10, 15, 11, 14);
+    canvas_draw_line(canvas, 116, 14, 117, 15);
+    canvas_set_color(canvas, ColorBlack);
+}
+
+static void suica_draw_bus_page_1(Canvas* canvas, SuicaHistoryViewModel* model) {
+    if(model->animator_tick >= SUICA_BUS_FRAMES) model->animator_tick = 0;
+    const uint8_t frame = model->animator_tick + 1;
+    SuicaBusSign* sign = model->history.bus_sign;
+
+    suica_draw_bus_sign(canvas, sign);
+    suica_draw_sprites(canvas, suica_bus, COUNT_OF(suica_bus), frame);
+    if(sign->logo) suica_draw_flag(canvas, sign->logo, frame);
+}
+
+/* Page 2 has no artwork yet - show the company and stop codes. */
+static void suica_draw_bus_page_2(Canvas* canvas, SuicaHistory history, bool japanese) {
     canvas_draw_icon(canvas, 0, 37, &I_Suica_DashLine);
     FuriString* buffer = furi_string_alloc();
     if(japanese) {
@@ -1172,7 +1375,7 @@ static void suica_history_draw_callback(Canvas* canvas, void* model) {
             suica_draw_train_page_1(canvas, my_model->history, my_model, SuicaHistoryTopUp);
             break;
         case SuicaHistoryBus:
-            suica_draw_bus_page(canvas, my_model->history, my_model->japanese);
+            suica_draw_bus_page_1(canvas, my_model);
             break;
         default:
             suica_draw_unknown_page(canvas, my_model->japanese);
@@ -1198,7 +1401,7 @@ static void suica_history_draw_callback(Canvas* canvas, void* model) {
             suica_draw_top_up_page_2(canvas, my_model->history, my_model);
             break;
         case SuicaHistoryBus:
-            suica_draw_bus_page(canvas, my_model->history, my_model->japanese);
+            suica_draw_bus_page_2(canvas, my_model->history, my_model->japanese);
             break;
         default:
             suica_draw_unknown_page(canvas, my_model->japanese);
@@ -1396,7 +1599,7 @@ static void suica_view_history_timer_callback(void* context) {
 }
 
 static void suica_view_history_enter_callback(void* context) {
-    uint32_t period = furi_ms_to_ticks(ARROW_ANIMATION_FRAME_MS);
+    uint32_t period = furi_ms_to_ticks(SUICA_SIGN_FRAME_MS);
     Metroflip* app = (Metroflip*)context;
     furi_assert(app->suica_context->timer == NULL);
     app->suica_context->timer =
@@ -1417,11 +1620,22 @@ static bool suica_view_history_custom_event_callback(uint32_t event, void* conte
     case 0:
         // Redraw screen by passing true to last parameter of with_view_model.
         {
-            bool redraw = true;
+            bool redraw = false;
             with_view_model(
                 app->suica_context->view_history,
                 SuicaHistoryViewModel * model,
-                { model->animator_tick++; },
+                {
+                    model->timer_tick++;
+                    if(model->timer_tick >= ARROW_ANIMATION_FRAME_MS / SUICA_SIGN_FRAME_MS) {
+                        model->timer_tick = 0;
+                        model->animator_tick++;
+                        redraw = true;
+                    }
+                    if(model->history.bus_sign && model->page == 0) {
+                        model->history.bus_sign->tick++;
+                        redraw = true;
+                    }
+                },
                 redraw);
             return true;
         }

@@ -66,6 +66,7 @@ static void suica_history_free(SuicaHistory* history) {
     if(history->exit_station.jr_header) furi_string_free(history->exit_station.jr_header);
     free(history->entry_japanese);
     free(history->exit_japanese);
+    free(history->bus_sign);
     memset(history, 0, sizeof(SuicaHistory));
 }
 
@@ -143,6 +144,15 @@ static const char* suica_next_field(char** row) {
     return field;
 }
 
+// Returns SuicaRailwayTypeMax for a name that is not in suica_company_names
+static size_t suica_find_company(const char* name) {
+    size_t type = 0;
+    while(type < SuicaRailwayTypeMax && strcmp(name, suica_company_names[type]) != 0) {
+        type++;
+    }
+    return type;
+}
+
 // Fills railway from a LINE row, see suica_assets.h. line_name is the name in the
 // station row, a different one means that the LINE row above it is missing.
 static bool suica_parse_line_row(FuriString* line_row, const char* line_name, Railway* railway) {
@@ -153,12 +163,7 @@ static bool suica_parse_line_row(FuriString* line_row, const char* line_name, Ra
     suica_next_field(&row); // LINE
     const char* long_name = suica_next_field(&row);
     if(strcmp(long_name, line_name) != 0) return false;
-    const char* company = suica_next_field(&row);
-
-    size_t type = 0;
-    while(type < SuicaRailwayTypeMax && strcmp(company, suica_company_names[type]) != 0) {
-        type++;
-    }
+    size_t type = suica_find_company(suica_next_field(&row));
     if(type == SuicaRailwayTypeMax) return false;
 
     memset(railway, 0, sizeof(Railway));
@@ -180,12 +185,14 @@ static bool suica_parse_line_row(FuriString* line_row, const char* line_name, Ra
 
 /* Draws a text into pixels, for names the built-in fonts have no characters for.
    A font file holds the number of characters and their codes in order (2 bytes each).
-   Then follows each character: its width (1 byte) and its rows (2 bytes each). */
-static bool suica_draw_japanese(
+   Then follows each character: its width (1 byte) and its rows (2 bytes each).
+   Returns the width of the text, or 0 if a character is missing. */
+static uint8_t suica_draw_japanese(
     Storage* storage,
     const char* font,
     const char* text,
     uint8_t* pixels,
+    uint8_t bytes_per_row,
     uint8_t height) {
     uint16_t count = 0;
     uint16_t* codes = NULL;
@@ -225,19 +232,19 @@ static bool suica_draw_japanese(
 
         for(uint8_t row = 0; row < height; row++) {
             uint16_t bits = glyph[1 + 2 * row] | (glyph[2 + 2 * row] << 8);
-            for(uint8_t i = 0; i < glyph[0] && x + i < SUICA_JAPANESE_BYTES_PER_ROW * 8; i++) {
+            for(uint8_t i = 0; i < glyph[0] && x + i < bytes_per_row * 8; i++) {
                 if(bits & (1 << i)) {
-                    pixels[row * SUICA_JAPANESE_BYTES_PER_ROW + (x + i) / 8] |= 1 << ((x + i) % 8);
+                    pixels[row * bytes_per_row + (x + i) / 8] |= 1 << ((x + i) % 8);
                 }
             }
         }
-        x = MIN(x + glyph[0], SUICA_JAPANESE_BYTES_PER_ROW * 8);
+        x = MIN(x + glyph[0], bytes_per_row * 8);
     }
 
     free(codes);
     storage_file_close(file);
     storage_file_free(file);
-    return success;
+    return success ? x : 0;
 }
 
 // The last column of a LINE row, empty if it has none
@@ -261,12 +268,18 @@ static SuicaJapaneseNames* suica_japanese_names_alloc(
     SuicaJapaneseNames* names = malloc(sizeof(SuicaJapaneseNames));
     memset(names, 0, sizeof(SuicaJapaneseNames));
     if(!suica_draw_japanese(
-           storage, SUICA_FONT_LINE, line_name, names->line, SUICA_JAPANESE_LINE_HEIGHT) ||
+           storage,
+           SUICA_FONT_LINE,
+           line_name,
+           names->line,
+           SUICA_JAPANESE_BYTES_PER_ROW,
+           SUICA_JAPANESE_LINE_HEIGHT) ||
        !suica_draw_japanese(
            storage,
            SUICA_FONT_STATION,
            station_name,
            names->station,
+           SUICA_JAPANESE_BYTES_PER_ROW,
            SUICA_JAPANESE_STATION_HEIGHT)) {
         FURI_LOG_E(TAG, "No Japanese font or character for %s %s", line_name, station_name);
         free(names);
@@ -348,6 +361,83 @@ static void suica_parse_train_code(
     buffered_file_stream_close(stream);
     stream_free(stream);
     furi_record_close(RECORD_STORAGE);
+}
+
+// Looks up the company and the stop of a bus ride. A code that is not in the files is
+// shown as it is, stop 0 means that the bus only recorded its company.
+static SuicaBusSign* suica_bus_sign_alloc(uint16_t line_code, uint16_t stop_code, bool japanese) {
+    SuicaBusSign* sign = malloc(sizeof(SuicaBusSign));
+    memset(sign, 0, sizeof(SuicaBusSign));
+
+    char company[SUICA_BUS_NAME_SIZE];
+    char stop[SUICA_BUS_NAME_SIZE] = "";
+    snprintf(company, sizeof(company), "不明 %04X", line_code); // Unknown
+    snprintf(sign->company_english, sizeof(sign->company_english), "Unknown %04X", line_code);
+    if(stop_code != 0) {
+        snprintf(stop, sizeof(stop), "不明 %04X", stop_code);
+        snprintf(sign->stop_english, sizeof(sign->stop_english), "Unknown %04X", stop_code);
+    }
+
+    Storage* storage = furi_record_open(RECORD_STORAGE);
+    Stream* stream = buffered_file_stream_alloc(storage);
+    FuriString* file_name =
+        furi_string_alloc_printf("%sBus/company_0x%04X.txt", SUICA_STATION_LIST_PATH, line_code);
+    FuriString* code = furi_string_alloc_printf("0x%04X,", stop_code);
+    FuriString* row = furi_string_alloc();
+
+    if(buffered_file_stream_open(
+           stream, furi_string_get_cstr(file_name), FSAM_READ, FSOM_OPEN_EXISTING)) {
+        while(stream_read_line(stream, row)) {
+            bool is_company = furi_string_start_with_str(row, "COMPANY,");
+            if(!is_company && !furi_string_start_with(row, code)) continue;
+
+            furi_string_trim(row, "\r\n");
+            char fields[SUICA_STATION_LIST_ROW_SIZE];
+            strlcpy(fields, furi_string_get_cstr(row), sizeof(fields));
+            char* rest = fields;
+            suica_next_field(&rest); // COMPANY or 0x0C45
+            if(!is_company) {
+                strlcpy(stop, suica_next_field(&rest), sizeof(stop)); // 奈良ホテル
+                strlcpy(
+                    sign->stop_english, // Nara Hotel
+                    suica_next_field(&rest),
+                    sizeof(sign->stop_english));
+                break;
+            }
+            strlcpy(company, suica_next_field(&rest), sizeof(company)); // 奈良交通
+            strlcpy(
+                sign->company_english, // Nara Kotsu
+                suica_next_field(&rest),
+                sizeof(sign->company_english));
+            size_t type = suica_find_company(suica_next_field(&rest)); // 0
+            if(type < SuicaRailwayTypeMax) sign->logo = suica_flag_logos[type];
+        }
+    }
+
+    furi_string_free(row);
+    furi_string_free(code);
+    furi_string_free(file_name);
+    buffered_file_stream_close(stream);
+    stream_free(stream);
+
+    if(japanese) {
+        sign->company_width = suica_draw_japanese(
+            storage,
+            SUICA_FONT_LINE,
+            company,
+            sign->company,
+            SUICA_SIGN_BYTES_PER_ROW,
+            SUICA_JAPANESE_LINE_HEIGHT);
+        sign->stop_width = suica_draw_japanese(
+            storage,
+            SUICA_FONT_STATION,
+            stop,
+            sign->stop,
+            SUICA_SIGN_BYTES_PER_ROW,
+            SUICA_JAPANESE_STATION_HEIGHT);
+    }
+    furi_record_close(RECORD_STORAGE);
+    return sign;
 }
 
 /* Works on a history that is not shared with the draw callback yet, because
@@ -432,6 +522,10 @@ static void suica_parse(const uint8_t* current_block, SuicaHistory* history, boo
             history->bus_line_code[1] = current_block[7];
             history->bus_stop_code[0] = current_block[8];
             history->bus_stop_code[1] = current_block[9];
+            history->bus_sign = suica_bus_sign_alloc(
+                (current_block[6] << 8) | current_block[7],
+                (current_block[8] << 8) | current_block[9],
+                japanese);
             break;
         case TERMINAL_POS:
         case TERMINAL_VENDING_MACHINE:

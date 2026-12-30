@@ -56,6 +56,21 @@ typedef struct {
     uint8_t station[SUICA_JAPANESE_STATION_HEIGHT * SUICA_JAPANESE_BYTES_PER_ROW];
 } SuicaJapaneseNames;
 
+#define SUICA_SIGN_BYTES_PER_ROW 24
+#define SUICA_BUS_NAME_SIZE      64
+
+// The destination sign and the flag of a bus. The names are drawn once, like the ones above.
+typedef struct {
+    const Icon* logo; // NULL hangs no flag
+    char company_english[32];
+    char stop_english[SUICA_BUS_NAME_SIZE]; // Empty shows only the company
+    uint8_t company[SUICA_JAPANESE_LINE_HEIGHT * SUICA_SIGN_BYTES_PER_ROW];
+    uint8_t stop[SUICA_JAPANESE_STATION_HEIGHT * SUICA_SIGN_BYTES_PER_ROW];
+    uint8_t company_width; // In pixels, 0 shows the English name
+    uint8_t stop_width;
+    uint16_t tick; // Counter for the rolling text
+} SuicaBusSign;
+
 typedef struct {
     Railway entry_line;
     Station entry_station;
@@ -76,6 +91,7 @@ typedef struct {
     uint8_t terminal_id[3]; // Store and machine, 21 bits
     uint8_t bus_stop_code[2];
     uint8_t bus_line_code[2];
+    SuicaBusSign* bus_sign; // NULL unless this is a bus ride
 } SuicaHistory;
 
 typedef struct {
@@ -85,6 +101,7 @@ typedef struct {
     size_t size; // Number of entries currently stored
     size_t capacity; // Allocated capacity
     uint8_t animator_tick; // Counter for the animations
+    uint8_t timer_tick; // Counts the timer events until the next animator_tick
     SuicaHistory history; // Current history entry
     bool japanese; // The language of the current history entry
 } SuicaHistoryViewModel;

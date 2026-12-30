@@ -42,6 +42,19 @@ static const char* const suica_company_names[SuicaRailwayTypeMax] = {
     [SuicaOsakaMetro] = "OsakaMetro",
 };
 
+// The bus companies are in files/suica/Bus/company_0xXXXX.txt, one file per company code:
+//
+//   COMPANY,Japanese name,English name,logo
+//   stop code,Japanese stop name,English stop name
+//
+// logo is one of the names above that has a picture below, or 0 for no flag.
+static const Icon* const suica_flag_logos[SuicaRailwayTypeMax] = {
+    [SuicaKeikyu] = &I_Suica_KeikyuLogo,
+    [SuicaToei] = &I_Suica_ToeiLogo,
+    [SuicaJREast] = &I_Suica_JRLogo,
+    [SuicaTokyu] = &I_Suica_TokyuLogo,
+};
+
 // Line codes that are drawn as a picture on the page 2 badge
 typedef struct {
     uint8_t company;
