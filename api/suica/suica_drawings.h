@@ -1105,7 +1105,7 @@ static const SuicaSprite suica_bus[] = {
 
 // The lifted part of the flag, it replaces a part of the bottom edge
 typedef struct {
-    const Icon* hem; // Erased first, so the fold keeps a gap to the logo
+    const Icon* hem; // Erased first, one pixel bigger than the fold on the left, right and bottom
     const Icon* fold;
     uint8_t position; // 0 is at the left corner, 100 at the right corner
 } SuicaFlagFold;
@@ -1123,9 +1123,12 @@ static const SuicaFlagFold suica_flag_folds[SUICA_BUS_FRAMES + 1] = {
 
 #define SUICA_FLAG_TOP   32
 #define SUICA_FLAG_RIGHT 116
+#define SUICA_SEATS_X    81
+#define SUICA_SEATS_Y    49
 
 // A flag around the logo. Its top right corner stays, so a bigger logo makes it grow to
-// the left and down. The erased pixel around it shows that it hangs in front.
+// the left and down. The erased pixel around it shows that it hangs in front. Draws the
+// seats too, they show under a lifted fold.
 static void suica_draw_flag(Canvas* canvas, const Icon* logo, uint8_t frame) {
     const uint8_t left = SUICA_FLAG_RIGHT - icon_get_width(logo) - 3;
     const uint8_t bottom = SUICA_FLAG_TOP + icon_get_height(logo) + 4;
@@ -1137,23 +1140,43 @@ static void suica_draw_flag(Canvas* canvas, const Icon* logo, uint8_t frame) {
     canvas_draw_box(canvas, left + 1, bottom + 1, width - 2, 1);
 
     canvas_set_color(canvas, ColorBlack);
-    canvas_draw_line(canvas, left, SUICA_FLAG_TOP, left, bottom - 2);
-    canvas_draw_dot(canvas, left + 1, bottom - 1);
-    canvas_draw_line(canvas, left + 2, bottom, SUICA_FLAG_RIGHT - 2, bottom);
-    canvas_draw_dot(canvas, SUICA_FLAG_RIGHT - 1, bottom - 1);
-    canvas_draw_line(canvas, SUICA_FLAG_RIGHT, SUICA_FLAG_TOP, SUICA_FLAG_RIGHT, bottom - 2);
+    canvas_draw_icon(canvas, SUICA_SEATS_X, SUICA_SEATS_Y, &I_Suica_BusSeats);
+
+    // The columns from fold_left up to fold_right belong to the fold
+    const SuicaFlagFold* fold = &suica_flag_folds[frame];
+    uint8_t fold_left = 0, fold_right = 0, fold_top = 0;
+    if(fold->fold) {
+        const uint8_t space = width - icon_get_width(fold->fold);
+        uint8_t x = (space * fold->position + 50) / 100;
+        if(fold->position > 0 && fold->position < 100) x = CLAMP(x, space - 2, 2); // Not a corner
+        fold_left = left + x;
+        fold_right = fold_left + icon_get_width(fold->fold);
+        fold_top = bottom + 1 - icon_get_height(fold->fold);
+    }
+
+    // Column by column: erase the seats, then draw the edge with its cut corners
+    for(uint8_t x = left - 1; x <= SUICA_FLAG_RIGHT + 1; x++) {
+        const uint8_t inside = CLAMP(x, SUICA_FLAG_RIGHT, left);
+        const bool lifted = inside >= fold_left && inside < fold_right;
+        const uint8_t corner = MIN(x + 1 - left, SUICA_FLAG_RIGHT + 1 - x); // 0 is the margin
+        if(!lifted) {
+            canvas_set_color(canvas, ColorWhite);
+            canvas_draw_line(canvas, x, SUICA_FLAG_TOP, x, bottom - 1 + MIN(corner, 2));
+        }
+        canvas_set_color(canvas, ColorBlack);
+        if(corner == 1) {
+            canvas_draw_line(canvas, x, SUICA_FLAG_TOP, x, lifted ? fold_top - 1 : bottom - 2);
+        } else if(corner > 1 && !lifted) {
+            canvas_draw_dot(canvas, x, corner == 2 ? bottom - 1 : bottom);
+        }
+    }
     canvas_draw_icon(canvas, left + 2, SUICA_FLAG_TOP + 2, logo);
 
-    const SuicaFlagFold* fold = &suica_flag_folds[frame];
     if(!fold->fold) return;
-    const uint8_t space = width - icon_get_width(fold->fold);
-    uint8_t x = (space * fold->position + 50) / 100;
-    if(fold->position > 0 && fold->position < 100) x = CLAMP(x, space - 2, 2); // Not a corner
-    const uint8_t y = bottom + 1 - icon_get_height(fold->fold);
     canvas_set_color(canvas, ColorWhite);
-    canvas_draw_icon(canvas, left + x, y, fold->hem);
+    canvas_draw_icon(canvas, fold_left - 1, fold_top, fold->hem);
     canvas_set_color(canvas, ColorBlack);
-    canvas_draw_icon(canvas, left + x, y, fold->fold);
+    canvas_draw_icon(canvas, fold_left, fold_top, fold->fold);
 }
 
 #define SUICA_SIGN_X      12
@@ -1272,7 +1295,11 @@ static void suica_draw_bus_page_1(Canvas* canvas, SuicaHistoryViewModel* model) 
 
     suica_draw_bus_sign(canvas, sign);
     suica_draw_sprites(canvas, suica_bus, COUNT_OF(suica_bus), frame);
-    if(sign->logo) suica_draw_flag(canvas, sign->logo, frame);
+    if(sign->logo) {
+        suica_draw_flag(canvas, sign->logo, frame);
+    } else {
+        canvas_draw_icon(canvas, SUICA_SEATS_X, SUICA_SEATS_Y, &I_Suica_BusSeats);
+    }
 }
 
 /* Page 2 has no artwork yet - show the company and stop codes. */
