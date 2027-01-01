@@ -31,6 +31,7 @@
 
 #define TAG                  "Metroflip:Scene:Suica"
 #define JAPAN_IC_SYSTEM_CODE 0x0003
+#define OKICA_SYSTEM_CODE    0x8FC1
 #define OCTOPUS_SYSTEM_CODE  0x8008
 
 const char* suica_service_names[] = {
@@ -602,7 +603,8 @@ static void suica_model_pack_data(SuicaHistoryViewModel* model, const FelicaSyst
     uint32_t public_block_count = simple_array_get_count(suica_system->public_blocks);
     for(uint16_t i = 0; i < public_block_count; i++) {
         const FelicaPublicBlock* public_block = simple_array_cget(suica_system->public_blocks, i);
-        if(public_block->service_code == SERVICE_CODE_HISTORY_IN_LE) {
+        if(public_block->service_code == SERVICE_CODE_HISTORY_IN_LE ||
+           public_block->service_code == SERVICE_CODE_OKICA_IN_LE) {
             suica_add_entry(model, public_block->block.data);
         }
     }
@@ -758,33 +760,36 @@ static NfcCommand suica_poller_callback(NfcGenericEvent event, void* context) {
         FelicaPoller* poller = (FelicaPoller*)event.instance;
         FuriString* parsed_data = furi_string_alloc();
 
-        // Try reading Suica history blocks from service 0x090F
+        // Try reading the history blocks, OKICA keeps them in another service
+        const uint16_t history_services[] = {SERVICE_CODE_HISTORY_IN_LE, SERVICE_CODE_OKICA_IN_LE};
         bool suica_found = false;
-        for(uint8_t start = 0; start < 20; start += 4) {
-            uint8_t count = (start + 4 <= 20) ? 4 : (20 - start);
-            uint8_t block_nums[4];
-            for(uint8_t i = 0; i < count; i++) {
-                block_nums[i] = start + i;
-            }
+        for(uint8_t s = 0; s < COUNT_OF(history_services) && !suica_found; s++) {
+            for(uint8_t start = 0; start < 20; start += 4) {
+                uint8_t count = (start + 4 <= 20) ? 4 : (20 - start);
+                uint8_t block_nums[4];
+                for(uint8_t i = 0; i < count; i++) {
+                    block_nums[i] = start + i;
+                }
 
-            FelicaPollerReadCommandResponse* resp = NULL;
-            FelicaError err = felica_poller_read_blocks(
-                poller, count, block_nums, SERVICE_CODE_HISTORY_IN_LE, &resp);
+                FelicaPollerReadCommandResponse* resp = NULL;
+                FelicaError err = felica_poller_read_blocks(
+                    poller, count, block_nums, history_services[s], &resp);
 
-            FURI_LOG_I(TAG, "Read blocks %d-%d: err=%d", start, start + count - 1, err);
+                FURI_LOG_I(TAG, "Read blocks %d-%d: err=%d", start, start + count - 1, err);
 
-            if(err != FelicaErrorNone || !resp || resp->SF1 != 0) {
-                break;
-            }
+                if(err != FelicaErrorNone || !resp || resp->SF1 != 0) {
+                    break;
+                }
 
-            for(uint8_t i = 0; i < resp->block_count; i++) {
-                const uint8_t* blk = resp->data + (i * FELICA_DATA_BLOCK_SIZE);
-                with_view_model(
-                    app->suica_context->view_history,
-                    SuicaHistoryViewModel * model,
-                    { suica_add_entry(model, blk); },
-                    false);
-                suica_found = true;
+                for(uint8_t i = 0; i < resp->block_count; i++) {
+                    const uint8_t* blk = resp->data + (i * FELICA_DATA_BLOCK_SIZE);
+                    with_view_model(
+                        app->suica_context->view_history,
+                        SuicaHistoryViewModel * model,
+                        { suica_add_entry(model, blk); },
+                        false);
+                    suica_found = true;
+                }
             }
         }
 
@@ -955,7 +960,8 @@ static void suica_on_enter(Metroflip* app) {
                     uint8_t octopus_system_index = 0;
                     for(uint8_t i = 0; i < system_count; i++) {
                         FelicaSystem* system = simple_array_get(felica_data->systems, i);
-                        if(system->system_code == JAPAN_IC_SYSTEM_CODE) {
+                        if(system->system_code == JAPAN_IC_SYSTEM_CODE ||
+                           system->system_code == OKICA_SYSTEM_CODE) {
                             suica_found = true;
                             suica_system_index = i;
                         } else if(system->system_code == OCTOPUS_SYSTEM_CODE) {
