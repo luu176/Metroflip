@@ -17,3 +17,6 @@ LINE,Gotemba,JRCentral,CB,1,0,御殿場線
 0x3D,0x13,Gotemba,Nagaizumi-Nameri,15,0,長泉なめり
 0x3D,0x14,Gotemba,Shimo-Togari,16,0,下土狩
 0x3D,0x15,Gotemba,Ooka,17,0,大岡
+LINE,Kaikyo,JRPageOneOnly,,0,0,海峡線
+0x3D,0xC3,Kaikyo,Shiriuchi,0,0,知内
+0x3D,0xC8,Kaikyo,Tsugaru-Imabetsu,0,0,津軽今別

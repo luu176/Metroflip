@@ -23,3 +23,8 @@ LINE,Fukuhoku,JRKyushu,JC,0,0,福北ゆたか線
 0x6F,0x55,Fukuhoku,Shin-Iizuka,14,B,新飯塚
 0x6F,0x56,Fukuhoku,Iizuka,13,B,飯塚
 0x6F,0x58,Fukuhoku,Tento,12,B,天道
+LINE,Sangu,JRPageOneOnly,,0,0,参宮線
+0x6F,0x07,Sangu,Iseshi,0,0,伊勢市
+0x6F,0x0B,Sangu,Matsushita,0,0,松下
+0x6F,0x0C,Sangu,Ikenoura Seaside,0,0,池の浦シーサイド
+0x6F,0x0D,Sangu,Toba,0,0,鳥羽

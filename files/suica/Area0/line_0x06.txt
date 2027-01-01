@@ -2,11 +2,11 @@ LINE,Kagoshima Main,JRKyushu,JA,0,0,鹿児島本線
 0x06,0x01,Kagoshima Main,Mojiko,31,0,門司港
 0x06,0x02,Kagoshima Main,Komorie,30,0,小森江
 0x06,0x03,Kagoshima Main,Moji,29,0,門司
-0x06,0x04,Kagoshima Main,Kitakyushu Freight,0,0,北九州貨物ターミナル
-0x06,0x05,Kagoshima Main,Higashi-Kokura Freight,0,0,東小倉
+0x06,0x04,Kagoshima Main,Kitakyushu Freight,0,0,（貨）北九州貨物
+0x06,0x05,Kagoshima Main,Higashi-Kokura Freight,0,0,（貨）東小倉
 0x06,0x06,Kagoshima Main,Kokura,28,0,小倉
 0x06,0x07,Kagoshima Main,Nishi-Kokura,27,0,西小倉
-0x06,0x08,Kagoshima Main,Hama-Kokura Freight,0,0,浜小倉
+0x06,0x08,Kagoshima Main,Hama-Kokura Freight,0,0,（貨）浜小倉
 0x06,0x09,Kagoshima Main,Kyushukodai-mae,26,0,九州工大前
 0x06,0x0A,Kagoshima Main,Tobata,25,0,戸畑
 0x06,0x0B,Kagoshima Main,Edamitsu,24,0,枝光

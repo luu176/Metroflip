@@ -40,3 +40,14 @@ LINE,Kansai Main,JRCentral,CJ,0,0,関西本線
 0x5F,0x42,Kansai Main,Kanie,3,0,蟹江
 0x5F,0x43,Kansai Main,Haruta,2,0,春田
 0x5F,0x44,Kansai Main,Hatta,1,0,八田
+LINE,Kansai Main,JRPageOneOnly,,0,0,関西本線
+0x5F,0x1E,Kansai Main,Kasagi,0,0,笠置
+0x5F,0x1F,Kansai Main,Okawara,0,0,大河原
+0x5F,0x20,Kansai Main,Tsukigaseguchi,0,0,月ヶ瀬口
+0x5F,0x21,Kansai Main,Shimagahara,0,0,島ヶ原
+0x5F,0x22,Kansai Main,Iga-Ueno,0,0,伊賀上野
+0x5F,0x23,Kansai Main,Sanagu,0,0,佐那具
+0x5F,0x24,Kansai Main,Shindo,0,0,新堂
+0x5F,0x26,Kansai Main,Tsuge,0,0,柘植
+0x5F,0x28,Kansai Main,Kabuto,0,0,加太
+0x5F,0x2A,Kansai Main,Seki,0,0,関

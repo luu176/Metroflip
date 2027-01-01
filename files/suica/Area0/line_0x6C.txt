@@ -1,0 +1,6 @@
+LINE,Nichinan,JRPageOneOnly,,0,0,日南線
+0x6C,0x42,Nichinan,Tayoshi,0,0,田吉
+LINE,Yosan,JRPageOneOnly,,0,0,予讃線
+0x6C,0x83,Yosan,Iyo-Ohira,0,0,伊予大平
+0x6C,0x85,Yosan,Iyo-Nakayama,0,0,伊予中山
+0x6C,0x87,Yosan,Iyo-Tachikawa,0,0,伊予立川

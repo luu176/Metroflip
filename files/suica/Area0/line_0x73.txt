@@ -11,3 +11,11 @@ LINE,Ako,JRWest,N,0,0,赤穂線
 0x73,0x14,Ako,Odomi,7,0,大富
 0x73,0x16,Ako,Saidaiji,6,0,西大寺
 0x73,0x17,Ako,Odara,5,0,大多羅
+LINE,Ako,JRPageOneOnly,,0,0,赤穂線
+0x73,0x02,Ako,Nishi-Aioi,0,0,西相生
+0x73,0x04,Ako,Sakoshi,0,0,坂越
+0x73,0x05,Ako,Banshu-Ako,0,0,播州赤穂
+0x73,0x06,Ako,Tenwa,0,0,天和
+0x73,0x07,Ako,Bizen-Fukukawa,0,0,備前福河
+LINE,Miyazaki Airport,JRPageOneOnly,,0,0,宮崎空港線
+0x73,0x44,Miyazaki Airport,Miyazaki Airport,0,0,宮崎空港

@@ -10,3 +10,6 @@ LINE,Osaka Loop,JRWest,O,-1,0,大阪環状線
 LINE,Chikuhi,JRKyushu,JK,0,0,筑肥線
 0x5B,0x50,Chikuhi,Karatsu,20,0,唐津
 0x5B,0x51,Chikuhi,Nishi-Karatsu,21,0,西唐津
+LINE,Karatsu,JRPageOneOnly,,0,0,唐津線
+0x5B,0x4E,Karatsu,Yamamoto,0,0,山本
+0x5B,0x4F,Karatsu,Onizuka,0,0,鬼塚

@@ -17,3 +17,6 @@ LINE,Chikuhi,JRKyushu,JK,0,0,筑肥線
 0x78,0x25,Chikuhi,Nijinomatsubara,17,0,虹ノ松原
 0x78,0x27,Chikuhi,Higashi-Karatsu,18,0,東唐津
 0x78,0x28,Chikuhi,Watada,19,0,和多田
+LINE,Chikuhi,JRPageOneOnly,,0,0,筑肥線
+0x78,0x2D,Chikuhi,Hizen-Kubo,0,0,肥前久保
+0x78,0x2E,Chikuhi,Nishi-Ochi,0,0,西相知

@@ -9,3 +9,5 @@ LINE,Fukuhoku,JRKyushu,JC,0,0,福北ゆたか線
 0x4D,0x4B,Fukuhoku,Kurobaru,9,B,九郎原
 0x4D,0x4C,Fukuhoku,Chikuzen-Daibu,10,B,筑前大分
 0x4D,0x4E,Fukuhoku,Keisen,11,B,桂川
+LINE,Johana,JRPageOneOnly,,0,0,城端線
+0x4D,0x02,Johana,Futatsuka,0,0,二塚

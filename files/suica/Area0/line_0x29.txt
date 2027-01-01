@@ -19,3 +19,8 @@ LINE,Musashino,JREast,JM,0,0,武蔵野線
 0x29,0x28,Musashino,Higashi-Matsudo,13,0,東松戸
 0x29,0x29,Musashino,Ichikawaono,12,0,市川大野
 0x29,0x2A,Musashino,Funabashihoten,11,0,船橋法典
+LINE,Ube,JRPageOneOnly,,0,0,宇部線
+0x29,0x4E,Ube,Ubemisaki,0,0,宇部岬
+LINE,Iwaizumi,JRPageOneOnly,,0,0,岩泉線
+0x29,0x84,Iwaizumi,Iwate-Wainai,0,0,岩手和井内
+0x29,0x86,Iwaizumi,Oshikado,0,0,押角

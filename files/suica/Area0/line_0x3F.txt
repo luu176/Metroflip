@@ -16,3 +16,8 @@ LINE,Keiyo,JREast,JE,0,0,京葉線
 0x3F,0x16,Keiyo,Chibaminato,17,0,千葉みなと
 LINE,Keiyo,JRPageOneOnly,,0,0,京葉線
 0x3F,0x18,Keiyo,Soga,0,0,蘇我
+LINE,Aterazawa,JRPageOneOnly,,0,0,左沢線
+0x3F,0x86,Aterazawa,Uzen-Kanezawa,0,0,羽前金沢
+0x3F,0x87,Aterazawa,Uzen-Nagasaki,0,0,羽前長崎
+LINE,Hokuriku Shink.,JRPageOneOnly,,0,0,北陸新幹線
+0x3F,0xC3,Hokuriku Shink.,Annaka-Haruna,0,0,安中榛名

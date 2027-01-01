@@ -18,3 +18,7 @@ LINE,Kosai,JRWest,B,0,0,湖西線
 0x6D,0x1C,Kosai,Omi-Nakasho,13,0,近江中庄
 0x6D,0x1D,Kosai,Makino,12,0,マキノ
 0x6D,0x1F,Kosai,Nagahara,11,0,永原
+LINE,Kitto,JRPageOneOnly,,0,0,吉都線
+0x6D,0x4A,Kitto,Kobayashi,0,0,小林
+0x6D,0x50,Kitto,Ebino Uwae,0,0,えびの上江
+0x6D,0x51,Kitto,Ebino,0,0,えびの
