@@ -1302,33 +1302,68 @@ static void suica_draw_bus_page_1(Canvas* canvas, SuicaHistoryViewModel* model) 
     }
 }
 
-/* Page 2 has no artwork yet - show the company and stop codes. */
-static void suica_draw_bus_page_2(Canvas* canvas, SuicaHistory history, bool japanese) {
-    canvas_draw_icon(canvas, 0, 37, &I_Suica_DashLine);
-    FuriString* buffer = furi_string_alloc();
-    if(japanese) {
-        canvas_draw_icon(canvas, 2, 12, &I_Suica_BusRideJapanese);
-        canvas_draw_icon(canvas, 2, 27, &I_Suica_BusLineJapanese);
-        canvas_draw_icon(canvas, 2, 39, &I_Suica_BusStopJapanese);
-        canvas_set_font(canvas, FontSecondary);
-        furi_string_printf(
-            buffer, "0x%02X%02X", history.bus_line_code[0], history.bus_line_code[1]);
-        canvas_draw_str(canvas, 36, 35, furi_string_get_cstr(buffer));
-        furi_string_printf(
-            buffer, "0x%02X%02X", history.bus_stop_code[0], history.bus_stop_code[1]);
-        canvas_draw_str(canvas, 36, 47, furi_string_get_cstr(buffer));
-        furi_string_free(buffer);
-        return;
+#define SUICA_BUS_PAGE_2_FRAMES 4
+
+static const SuicaSprite suica_bus_page_2[] = {
+    {&I_Suica_BusStreetBackground, 0, 12, 1, 4, ColorBlack},
+
+    // Leaves fall from the tree
+    {&I_Suica_BusLeaves1, 16, 22, 1, 1, ColorBlack},
+    {&I_Suica_BusLeaves2, 16, 22, 2, 2, ColorBlack},
+    {&I_Suica_BusLeaves3, 16, 22, 3, 3, ColorBlack},
+    {&I_Suica_BusLeaves4, 16, 22, 4, 4, ColorBlack},
+
+    // The two stops on the map blink
+    {&I_Suica_BusRouteMap1, 109, 12, 1, 2, ColorBlack},
+    {&I_Suica_BusRouteMap2, 109, 12, 3, 4, ColorBlack},
+
+    // The target and the arrow on the small plate
+    {&I_Suica_BusTarget1, 72, 43, 1, 1, ColorBlack},
+    {&I_Suica_BusTarget2, 72, 43, 2, 2, ColorBlack},
+    {&I_Suica_BusTarget3, 72, 43, 3, 3, ColorBlack},
+    {&I_Suica_BusTarget1, 72, 43, 4, 4, ColorBlack},
+    {&I_Suica_BusArrow1, 90, 49, 1, 1, ColorBlack},
+    {&I_Suica_BusArrow2, 90, 49, 2, 2, ColorBlack},
+    {&I_Suica_BusArrow3, 90, 49, 3, 3, ColorBlack},
+    {&I_Suica_BusArrow2, 90, 49, 4, 4, ColorBlack},
+
+    // One mark in the timetable turns
+    {&I_Suica_BusTimetableMark1, 108, 54, 1, 1, ColorBlack},
+    {&I_Suica_BusTimetableMark2, 108, 54, 2, 2, ColorBlack},
+    {&I_Suica_BusTimetableMark3, 108, 54, 3, 3, ColorBlack},
+    {&I_Suica_BusTimetableMark4, 108, 54, 4, 4, ColorBlack},
+};
+
+// The grass swings from right to left and back
+static const Icon* const suica_grass_steps[SUICA_BUS_PAGE_2_FRAMES] = {
+    &I_Suica_BusGrass1,
+    &I_Suica_BusGrass2,
+    &I_Suica_BusGrass3,
+    &I_Suica_BusGrass2,
+};
+
+static const struct {
+    uint8_t x;
+    uint8_t y;
+    uint8_t first_step;
+} suica_grass[] = {{13, 13, 0}, {3, 14, 1}, {8, 18, 1}, {0, 39, 0}, {4, 59, 2}};
+
+static void
+    suica_draw_bus_page_2(Canvas* canvas, SuicaHistory history, SuicaHistoryViewModel* model) {
+    if(model->animator_tick >= SUICA_BUS_PAGE_2_FRAMES) model->animator_tick = 0;
+    suica_draw_sprites(
+        canvas, suica_bus_page_2, COUNT_OF(suica_bus_page_2), model->animator_tick + 1);
+    for(size_t i = 0; i < COUNT_OF(suica_grass); i++) {
+        uint8_t step =
+            (model->animator_tick + suica_grass[i].first_step) % SUICA_BUS_PAGE_2_FRAMES;
+        canvas_draw_icon(canvas, suica_grass[i].x, suica_grass[i].y, suica_grass_steps[step]);
     }
+
+    // Same place as on page 2 of the vending machine
+    FuriString* buffer = furi_string_alloc();
+    furi_string_printf(buffer, "%d", history.balance_change);
     canvas_set_font(canvas, FontPrimary);
-    canvas_draw_str(canvas, 2, 23, "Bus Ride");
-    canvas_set_font(canvas, FontSecondary);
-    furi_string_printf(
-        buffer, "Line: 0x%02X%02X", history.bus_line_code[0], history.bus_line_code[1]);
-    canvas_draw_str(canvas, 2, 35, furi_string_get_cstr(buffer));
-    furi_string_printf(
-        buffer, "Stop: 0x%02X%02X", history.bus_stop_code[0], history.bus_stop_code[1]);
-    canvas_draw_str(canvas, 2, 47, furi_string_get_cstr(buffer));
+    canvas_draw_str_aligned(canvas, 98, 39, AlignRight, AlignBottom, furi_string_get_cstr(buffer));
     furi_string_free(buffer);
 }
 
@@ -1428,7 +1463,7 @@ static void suica_history_draw_callback(Canvas* canvas, void* model) {
             suica_draw_top_up_page_2(canvas, my_model->history, my_model);
             break;
         case SuicaHistoryBus:
-            suica_draw_bus_page_2(canvas, my_model->history, my_model->japanese);
+            suica_draw_bus_page_2(canvas, my_model->history, my_model);
             break;
         default:
             suica_draw_unknown_page(canvas, my_model->japanese);

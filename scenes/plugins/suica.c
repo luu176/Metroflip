@@ -518,10 +518,6 @@ static void suica_parse(const uint8_t* current_block, SuicaHistory* history, boo
             // 6 & 7 bus line code
             // 8 & 9 bus stop code
             history->history_type = SuicaHistoryBus;
-            history->bus_line_code[0] = current_block[6];
-            history->bus_line_code[1] = current_block[7];
-            history->bus_stop_code[0] = current_block[8];
-            history->bus_stop_code[1] = current_block[9];
             history->bus_sign = suica_bus_sign_alloc(
                 (current_block[6] << 8) | current_block[7],
                 (current_block[8] << 8) | current_block[9],

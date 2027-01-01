@@ -89,8 +89,6 @@ typedef struct {
     uint16_t balance_change;
     SuicaBalanceChangeSign balance_sign;
     uint8_t terminal_id[3]; // Store and machine, 21 bits
-    uint8_t bus_stop_code[2];
-    uint8_t bus_line_code[2];
     SuicaBusSign* bus_sign; // NULL unless this is a bus ride
 } SuicaHistory;
 
