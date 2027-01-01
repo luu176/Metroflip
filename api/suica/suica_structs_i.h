@@ -112,4 +112,5 @@ typedef struct {
     uint8_t entry_count;
     uint8_t row; // First visible row
     bool japanese; // The language of this screen and of the next entry to open
+    const char* card_type; // NULL when unknown
 } SuicaLogViewModel;

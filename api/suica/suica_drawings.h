@@ -1638,31 +1638,39 @@ static void suica_history_draw_callback(Canvas* canvas, void* model) {
 #define SUICA_LOG_ROW_HEIGHT     10
 #define SUICA_LOG_ROWS_PER_ENTRY 3 // "Log 00:" and two rows of bytes
 #define SUICA_LOG_BYTES_PER_ROW  8
+#define SUICA_LOG_TITLE_MARGIN   2
+
+// The title, and below it the card type when it is known
+static uint8_t suica_log_header_rows(const SuicaLogViewModel* model) {
+    return model->card_type ? 2 : 1;
+}
 
 static uint8_t suica_log_row_count(const SuicaLogViewModel* model) {
-    return 1 + model->entry_count * SUICA_LOG_ROWS_PER_ENTRY; // The first row is the title
+    return suica_log_header_rows(model) + model->entry_count * SUICA_LOG_ROWS_PER_ENTRY;
 }
 
 // The raw history, drawn straight from the card data so that it needs no memory of its own
 static void suica_log_draw_callback(Canvas* canvas, void* _model) {
     const SuicaLogViewModel* model = _model;
     uint8_t row_count = suica_log_row_count(model);
+    uint8_t header_rows = suica_log_header_rows(model);
 
     for(uint8_t i = 0; i < SUICA_LOG_VISIBLE_ROWS && model->row + i < row_count; i++) {
         uint8_t row = model->row + i;
         uint8_t y = 8 + i * SUICA_LOG_ROW_HEIGHT;
+        if(model->row == 0 && row > 0) y += SUICA_LOG_TITLE_MARGIN;
         if(row == 0 && model->japanese) {
             canvas_draw_icon(canvas, 0, y - 8, &I_Suica_LogTitleJapanese);
             continue;
         }
-        if(row == 0) {
+        if(row < header_rows) {
             canvas_set_font(canvas, FontPrimary);
-            canvas_draw_str(canvas, 0, y, "Japan Transit IC");
+            canvas_draw_str(canvas, 0, y, (row == 0) ? "Japan Transit IC" : model->card_type);
             continue;
         }
 
-        uint8_t entry = (row - 1) / SUICA_LOG_ROWS_PER_ENTRY;
-        uint8_t entry_row = (row - 1) % SUICA_LOG_ROWS_PER_ENTRY;
+        uint8_t entry = (row - header_rows) / SUICA_LOG_ROWS_PER_ENTRY;
+        uint8_t entry_row = (row - header_rows) % SUICA_LOG_ROWS_PER_ENTRY;
         char text[8];
         if(entry_row == 0) {
             canvas_set_font(canvas, FontSecondary);

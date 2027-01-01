@@ -21,6 +21,7 @@
 
 #include <lib/nfc/protocols/felica/felica.h>
 #include <lib/nfc/protocols/felica/felica_poller.h>
+#include <lib/nfc/helpers/felica_crc.h>
 // #include <lib/nfc/protocols/felica/felica_poller_i.h>
 #include <lib/bit_lib/bit_lib.h>
 
@@ -33,6 +34,31 @@
 #define JAPAN_IC_SYSTEM_CODE 0x0003
 #define OKICA_SYSTEM_CODE    0x8FC1
 #define OCTOPUS_SYSTEM_CODE  0x8008
+
+#define REQUEST_SERVICE_COMMAND  0x02
+#define REQUEST_SERVICE_RESPONSE 0x03
+#define REQUEST_SERVICE_FWT_FC   2000000 // Up to 0.15 s, phones may take that long
+#define KEY_VERSION_NO_SERVICE   0xFFFF
+#define FELICA_MAX_FRAME_SIZE    256
+
+// One service per company that no other company's cards have
+static const struct {
+    uint16_t service_code;
+    const char* name;
+} suica_card_types[] = {
+    {0x1808, "Suica"},
+    {0x1CC8, "PASMO"},
+    {0x1A48, "ICOCA"},
+    {0x1E08, "TOICA"},
+    {0x9888, "manaca"},
+    {0x2088, "Kitaca"},
+    {0x1F48, "nimoca"},
+    {0x21C8, "SUGOCA"},
+    {0x2448, "Hayakaken"},
+    {0x1B88, "PiTaPa"},
+    {0xBD48, "icsca"},
+    {SERVICE_CODE_OKICA_IN_LE, "OKICA"},
+};
 
 const char* suica_service_names[] = {
     "Travel History",
@@ -708,6 +734,72 @@ static void suica_show_log(Metroflip* app) {
     view_dispatcher_switch_to_view(app->view_dispatcher, SUICA_VIEW_LOG);
 }
 
+// on_card tells for each of suica_card_types whether the card has its service
+static void suica_set_card_type(Metroflip* app, const bool* on_card) {
+    const char* card_type = NULL;
+    uint8_t matches = 0;
+    for(uint8_t i = 0; i < COUNT_OF(suica_card_types); i++) {
+        if(on_card[i]) {
+            card_type = suica_card_types[i].name;
+            matches++;
+        }
+    }
+    with_view_model(
+        app->suica_context->view_log,
+        SuicaLogViewModel * model,
+        { model->card_type = (matches == 1) ? card_type : NULL; },
+        false);
+}
+
+static void suica_load_card_type(Metroflip* app, const FelicaSystem* suica_system) {
+    bool on_card[COUNT_OF(suica_card_types)] = {false};
+    for(uint32_t i = 0; i < simple_array_get_count(suica_system->services); i++) {
+        const FelicaService* service = simple_array_cget(suica_system->services, i);
+        for(uint8_t j = 0; j < COUNT_OF(suica_card_types); j++) {
+            if(service->code == suica_card_types[j].service_code) on_card[j] = true;
+        }
+    }
+    suica_set_card_type(app, on_card);
+}
+
+// Asks the card about all of suica_card_types in one message. It answers with a key
+// version for each, also for the services that need a key to read.
+static void suica_read_card_type(Metroflip* app) {
+    const FelicaData* data = nfc_poller_get_data(app->poller);
+    const uint8_t count = COUNT_OF(suica_card_types);
+    const uint8_t header_size = 3 + sizeof(FelicaIDm); // Length, command, IDm, count
+
+    BitBuffer* tx_buffer = bit_buffer_alloc(header_size + count * 2 + FELICA_CRC_SIZE);
+    BitBuffer* rx_buffer = bit_buffer_alloc(FELICA_MAX_FRAME_SIZE);
+    bit_buffer_append_byte(tx_buffer, header_size + count * 2);
+    bit_buffer_append_byte(tx_buffer, REQUEST_SERVICE_COMMAND);
+    bit_buffer_append_bytes(tx_buffer, data->idm.data, sizeof(FelicaIDm));
+    bit_buffer_append_byte(tx_buffer, count);
+    for(uint8_t i = 0; i < count; i++) {
+        bit_buffer_append_byte(tx_buffer, suica_card_types[i].service_code & 0xFF);
+        bit_buffer_append_byte(tx_buffer, suica_card_types[i].service_code >> 8);
+    }
+    felica_crc_append(tx_buffer);
+
+    NfcError error = nfc_poller_trx(app->nfc, tx_buffer, rx_buffer, REQUEST_SERVICE_FWT_FC);
+    const uint8_t* response = bit_buffer_get_data(rx_buffer);
+    if(error == NfcErrorNone &&
+       bit_buffer_get_size_bytes(rx_buffer) == header_size + count * 2 + FELICA_CRC_SIZE &&
+       felica_crc_check(rx_buffer) && response[1] == REQUEST_SERVICE_RESPONSE) {
+        bool on_card[COUNT_OF(suica_card_types)];
+        for(uint8_t i = 0; i < count; i++) {
+            const uint8_t* key_version = &response[header_size + i * 2];
+            on_card[i] = (key_version[0] | (key_version[1] << 8)) != KEY_VERSION_NO_SERVICE;
+        }
+        suica_set_card_type(app, on_card);
+    } else {
+        FURI_LOG_W(TAG, "Card type not read: err=%d", error);
+    }
+
+    bit_buffer_free(tx_buffer);
+    bit_buffer_free(rx_buffer);
+}
+
 static bool suica_log_input_callback(InputEvent* event, void* context) {
     Metroflip* app = context;
     if(event->type != InputTypeShort && event->type != InputTypeRepeat) return false;
@@ -793,7 +885,9 @@ static NfcCommand suica_poller_callback(NfcGenericEvent event, void* context) {
             }
         }
 
-        if(!suica_found) {
+        if(suica_found) {
+            suica_read_card_type(app);
+        } else {
             // Try Octopus balance from service 0x0117
             uint8_t block_num = 0;
             FelicaPollerReadCommandResponse* resp = NULL;
@@ -974,6 +1068,7 @@ static void suica_on_enter(Metroflip* app) {
                         FelicaSystem* suica_system =
                             simple_array_get(felica_data->systems, suica_system_index);
                         suica_model_pack_data(model, suica_system);
+                        suica_load_card_type(app, suica_system);
                         break;
                     } else if(octopus_found) {
                         FelicaSystem* octopus_system =
