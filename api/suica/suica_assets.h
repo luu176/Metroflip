@@ -47,6 +47,8 @@ static const char* const suica_company_names[SuicaRailwayTypeMax] = {
 //   COMPANY,Japanese name,English name,logo
 //   stop code,Japanese stop name,English stop name
 //
+// The stops have to be sorted by their code, the search depends on it.
+//
 // logo is one of the names above that has a picture below, or 0 for no flag.
 static const Icon* const suica_flag_logos[SuicaRailwayTypeMax] = {
     [SuicaKeikyu] = &I_Suica_KeikyuLogo,

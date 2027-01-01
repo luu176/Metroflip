@@ -363,6 +363,26 @@ static void suica_parse_train_code(
     furi_record_close(RECORD_STORAGE);
 }
 
+// Moves the stream to the last few rows before a stop. Some companies have 2000 stops, so
+// this halves the part of the file to search each time instead of reading every row.
+static void suica_skip_to_bus_stop(Stream* stream, FuriString* row, uint16_t stop_code) {
+    size_t low = stream_tell(stream);
+    size_t high = stream_size(stream);
+    while(high - low > SUICA_STATION_LIST_ROW_SIZE * 4) {
+        size_t middle = low + (high - low) / 2;
+        if(!stream_seek(stream, middle, StreamOffsetFromStart)) break;
+        stream_read_line(stream, row); // The middle is inside of a row, so take the next one
+        size_t next = stream_tell(stream);
+        if(stream_read_line(stream, row) &&
+           strtoul(furi_string_get_cstr(row), NULL, 16) <= stop_code) {
+            low = next;
+        } else {
+            high = middle;
+        }
+    }
+    stream_seek(stream, low, StreamOffsetFromStart);
+}
+
 // Looks up the company and the stop of a bus ride. A code that is not in the files is
 // shown as it is, stop 0 means that the bus only recorded its company.
 static SuicaBusSign* suica_bus_sign_alloc(uint16_t line_code, uint16_t stop_code, bool japanese) {
@@ -382,28 +402,16 @@ static SuicaBusSign* suica_bus_sign_alloc(uint16_t line_code, uint16_t stop_code
     Stream* stream = buffered_file_stream_alloc(storage);
     FuriString* file_name =
         furi_string_alloc_printf("%sBus/company_0x%04X.txt", SUICA_STATION_LIST_PATH, line_code);
-    FuriString* code = furi_string_alloc_printf("0x%04X,", stop_code);
     FuriString* row = furi_string_alloc();
 
     if(buffered_file_stream_open(
            stream, furi_string_get_cstr(file_name), FSAM_READ, FSOM_OPEN_EXISTING)) {
-        while(stream_read_line(stream, row)) {
-            bool is_company = furi_string_start_with_str(row, "COMPANY,");
-            if(!is_company && !furi_string_start_with(row, code)) continue;
-
+        char fields[SUICA_STATION_LIST_ROW_SIZE];
+        if(stream_read_line(stream, row) && furi_string_start_with_str(row, "COMPANY,")) {
             furi_string_trim(row, "\r\n");
-            char fields[SUICA_STATION_LIST_ROW_SIZE];
             strlcpy(fields, furi_string_get_cstr(row), sizeof(fields));
             char* rest = fields;
-            suica_next_field(&rest); // COMPANY or 0x0C45
-            if(!is_company) {
-                strlcpy(stop, suica_next_field(&rest), sizeof(stop)); // 奈良ホテル
-                strlcpy(
-                    sign->stop_english, // Nara Hotel
-                    suica_next_field(&rest),
-                    sizeof(sign->stop_english));
-                break;
-            }
+            suica_next_field(&rest); // COMPANY
             strlcpy(company, suica_next_field(&rest), sizeof(company)); // 奈良交通
             strlcpy(
                 sign->company_english, // Nara Kotsu
@@ -412,10 +420,27 @@ static SuicaBusSign* suica_bus_sign_alloc(uint16_t line_code, uint16_t stop_code
             size_t type = suica_find_company(suica_next_field(&rest)); // 0
             if(type < SuicaRailwayTypeMax) sign->logo = suica_flag_logos[type];
         }
+
+        suica_skip_to_bus_stop(stream, row, stop_code);
+        while(stream_read_line(stream, row)) {
+            uint32_t row_code = strtoul(furi_string_get_cstr(row), NULL, 16);
+            if(row_code < stop_code) continue;
+            if(row_code == stop_code) {
+                furi_string_trim(row, "\r\n");
+                strlcpy(fields, furi_string_get_cstr(row), sizeof(fields));
+                char* rest = fields;
+                suica_next_field(&rest); // 0x0C45
+                strlcpy(stop, suica_next_field(&rest), sizeof(stop)); // 奈良ホテル
+                strlcpy(
+                    sign->stop_english, // Nara Hotel
+                    suica_next_field(&rest),
+                    sizeof(sign->stop_english));
+            }
+            break;
+        }
     }
 
     furi_string_free(row);
-    furi_string_free(code);
     furi_string_free(file_name);
     buffered_file_stream_close(stream);
     stream_free(stream);
