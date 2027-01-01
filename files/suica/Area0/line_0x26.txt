@@ -34,5 +34,5 @@ LINE,Saikyo,JREast,JA,0,0,埼京線
 0x26,0x07,Saikyo,Itabashi,13,0,板橋
 LINE,Ofunato,JRPageOneOnly,,0,0,大船渡線
 0x26,0x83,Ofunato,Mataki,0,0,真滝
-LINE,Chitose,JRPageOneOnly,,0,0,千歳線
-0x26,0xC2,Chitose,New Chitose Airport,0,0,新千歳空港
+LINE,Chitose,JRPageOneOnly,AP,0,0,千歳線
+0x26,0xC2,Chitose,New Chitose Airport,15,0,新千歳空港

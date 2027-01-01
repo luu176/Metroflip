@@ -5,5 +5,5 @@ LINE,San'in Main,JRPageOneOnly,,0,0,山陰本線
 LINE,Ominato,JRPageOneOnly,,0,0,大湊線
 0x2B,0x84,Ominato,Fukkoshi,0,0,吹越
 0x2B,0x86,Ominato,Mutsu-Yokohama,0,0,陸奥横浜
-LINE,Muroran Main,JRPageOneOnly,,0,0,室蘭本線
-0x2B,0xC6,Muroran Main,Muroran,0,0,室蘭
+LINE,Muroran Main,JRHokkaido,M,0,0,室蘭本線
+0x2B,0xC6,Muroran Main,Muroran,36,0,室蘭

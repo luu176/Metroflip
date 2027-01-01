@@ -10,6 +10,8 @@ typedef enum {
     SuicaJRCentral,
     SuicaJRWest,
     SuicaJRKyushu,
+    SuicaJRHokkaido,
+    SuicaJRShikoku,
     SuicaJRPageOneOnly,
     SuicaAoimoriPageOneOnly,
     SuicaShinanoPageOneOnly,

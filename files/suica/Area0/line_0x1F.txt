@@ -31,5 +31,5 @@ LINE,Ban'etsu West,JRPageOneOnly,,0,0,磐越西線
 0x1F,0xAF,Ban'etsu West,Kita-Gosen,0,0,北五泉
 0x1F,0xB0,Ban'etsu West,Shinseki,0,0,新関
 0x1F,0xB1,Ban'etsu West,Higashi-Niitsu,0,0,東新津
-LINE,Hakodate Main,JRPageOneOnly,,0,0,函館本線
-0x1F,0xC2,Hakodate Main,Ikedaen,0,0,池田園
+LINE,Hakodate Main,JRHokkaido,N,0,0,函館本線
+0x1F,0xC2,Hakodate Main,Ikedaen,71,0,池田園

@@ -15,6 +15,6 @@ LINE,Rikuu East,JRPageOneOnly,,0,0,陸羽東線
 LINE,Rikuu West,JRPageOneOnly,,0,0,陸羽西線
 0x2F,0xA5,Rikuu West,Tsuya,0,0,津谷
 0x2F,0xA7,Rikuu West,Furukuchi,0,0,古口
-LINE,Sekisho,JRPageOneOnly,,0,0,石勝線
-0x2F,0xC6,Sekisho,Shikanotani,0,0,鹿ノ谷
-0x2F,0xC7,Sekisho,Yubari,0,0,夕張
+LINE,Sekisho,JRHokkaido,Y,0,0,石勝線
+0x2F,0xC6,Sekisho,Shikanotani,24,0,鹿ノ谷
+0x2F,0xC7,Sekisho,Yubari,25,0,夕張

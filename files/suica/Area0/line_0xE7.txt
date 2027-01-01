@@ -18,3 +18,15 @@ LINE,Namboku,TokyoMetro,N,0,1,南北線
 0xE7,0x39,Namboku,Oji-kamiya,17,0,王子神谷
 0xE7,0x3B,Namboku,Shimo,18,0,志茂
 0xE7,0x3C,Namboku,Akabane-iwabuchi,19,0,赤羽岩淵
+LINE,Fukutoshin,TokyoMetro,F,0,0,副都心線
+0xE7,0x01,Fukutoshin,Kotake-mukaihara,6,0,小竹向原
+0xE7,0x02,Fukutoshin,Senkawa?,7,0,千川?
+0xE7,0x03,Fukutoshin,Kanamecho?,8,0,要町?
+0xE7,0x04,Fukutoshin,Ikebukuro,9,0,池袋
+0xE7,0x06,Fukutoshin,Zoshigaya,10,0,雑司が谷
+0xE7,0x08,Fukutoshin,Nishi-waseda,11,0,西早稲田
+0xE7,0x0A,Fukutoshin,Higashi-shinjuku,12,0,東新宿
+0xE7,0x0C,Fukutoshin,Shinjuku-sanchome,13,0,新宿三丁目
+0xE7,0x0E,Fukutoshin,Kita-sando,14,0,北参道
+0xE7,0x10,Fukutoshin,Meiji-jingumae,15,0,明治神宮前
+0xE7,0x12,Fukutoshin,Shibuya,16,0,渋谷

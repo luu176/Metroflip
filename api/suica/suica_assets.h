@@ -30,6 +30,8 @@ static const char* const suica_company_names[SuicaRailwayTypeMax] = {
     [SuicaJRCentral] = "JRCentral",
     [SuicaJRWest] = "JRWest",
     [SuicaJRKyushu] = "JRKyushu",
+    [SuicaJRHokkaido] = "JRHokkaido",
+    [SuicaJRShikoku] = "JRShikoku",
     [SuicaJRPageOneOnly] = "JRPageOneOnly",
     [SuicaAoimoriPageOneOnly] = "AoimoriPageOneOnly",
     [SuicaShinanoPageOneOnly] = "ShinanoPageOneOnly",
@@ -78,6 +80,9 @@ static const SuicaLineLogo suica_line_logos[] = {
     {SuicaTokyoMetro, "Mb", &I_Suica_MarunouchiHonanchoMb},
     {SuicaTokyoMetro, "Z", &I_Suica_HanzomonZ},
     {SuicaTokyoMetro, "N", &I_Suica_NambokuN},
+
+    {SuicaJRHokkaido, "G", &I_Suica_GinzaG},
+    {SuicaJRShikoku, "G", &I_Suica_GinzaG},
 
     {SuicaToei, "A", &I_Suica_AsakusaA},
     {SuicaToei, "I", &I_Suica_MitaI},

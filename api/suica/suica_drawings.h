@@ -106,6 +106,8 @@ static void suica_draw_train_ride(
     case SuicaJRCentral:
     case SuicaJRWest:
     case SuicaJRKyushu:
+    case SuicaJRHokkaido:
+    case SuicaJRShikoku:
     case SuicaJRPageOneOnly:
         canvas_draw_icon(canvas, 1, y + 12, &I_Suica_JRLogo);
         break;
@@ -441,14 +443,43 @@ static void suica_draw_station_badge(
             canvas, x + 18 + line->logo_offset[0], 36 + line->logo_offset[1], line->short_name);
         suica_draw_station_number(canvas, x + 14, 52, station);
         break;
+    case SuicaJRHokkaido:
+    case SuicaJRShikoku: {
+        bool number_only = line->short_name[0] == '\0'; // Sapporo is just 01
+        uint8_t radius = number_only ? 19 : 24;
+        canvas_draw_disc(canvas, x + 24, 38, radius);
+        canvas_set_color(canvas, ColorWhite);
+        canvas_draw_disc(canvas, x + 24, 38, radius - 3);
+        canvas_set_color(canvas, ColorBlack);
+        if(line->logo_icon) {
+            canvas_draw_icon(
+                canvas, x + 17 + line->logo_offset[0], 22 + line->logo_offset[1], line->logo_icon);
+        } else {
+            canvas_set_custom_u8g2_font(canvas, u8g2_font_JRWest15);
+            canvas_draw_str(
+                canvas, x + 17 + line->logo_offset[0], 37 + line->logo_offset[1], line->short_name);
+        }
+        if(number_only) {
+            suica_draw_station_number(canvas, x + 14, 46, station);
+        } else {
+            suica_draw_station_number(canvas, x + 13, 54, station);
+        }
+        break;
+    }
     case SuicaTokyoMetro:
     case SuicaToei:
         canvas_draw_disc(canvas, x + 24, 38, 24);
         canvas_set_color(canvas, ColorWhite);
         canvas_draw_disc(canvas, x + 24, 38, 19);
         canvas_set_color(canvas, ColorBlack);
-        canvas_draw_icon(
-            canvas, x + 17 + line->logo_offset[0], 22 + line->logo_offset[1], line->logo_icon);
+        if(line->logo_icon) {
+            canvas_draw_icon(
+                canvas, x + 17 + line->logo_offset[0], 22 + line->logo_offset[1], line->logo_icon);
+        } else { // Fukutoshin
+            canvas_set_custom_u8g2_font(canvas, u8g2_font_JRWest15);
+            canvas_draw_str(
+                canvas, x + 17 + line->logo_offset[0], 37 + line->logo_offset[1], line->short_name);
+        }
         suica_draw_station_number(canvas, x + 13, 53, station);
         break;
     case SuicaTWR:

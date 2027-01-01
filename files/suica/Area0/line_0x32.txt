@@ -4,8 +4,9 @@ LINE,Suigun,JRPageOneOnly,,0,0,水郡線
 LINE,Sanko,JRPageOneOnly,,0,0,三江線
 0x32,0x66,Sanko,Funasa,0,0,船佐
 0x32,0x67,Sanko,Nagatani,0,0,長谷
+LINE,Rumoi Main,JRHokkaido,A,0,0,留萌本線
+0x32,0xC1,Rumoi Main,Fukagawa,24,0,深川
 LINE,Rumoi Main,JRPageOneOnly,,0,0,留萌本線
-0x32,0xC1,Rumoi Main,Fukagawa,0,0,深川
 0x32,0xC2,Rumoi Main,Kita-Ichiyan,0,0,北一己
 0x32,0xC3,Rumoi Main,Chippubetsu,0,0,秩父別
 0x32,0xC4,Rumoi Main,Kita-Chippubetsu,0,0,北秩父別
