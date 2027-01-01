@@ -1,12 +1,12 @@
-LINE,JR Tozai,JRWest,H,0,0,JR東西線
-0x23,0x01,JR Tozai,Amagasaki,49,0,尼崎
-0x23,0x03,JR Tozai,Kashima,48,0,加島
-0x23,0x05,JR Tozai,Mitejima,47,0,御幣島
-0x23,0x07,JR Tozai,Ebie,46,0,海老江
-0x23,0x08,JR Tozai,Shin-Fukushima,45,0,新福島
-0x23,0x09,JR Tozai,Kita-Shinchi,44,0,北新地
-0x23,0x0B,JR Tozai,Osaka-Temmangu,43,0,大阪天満宮
-0x23,0x0D,JR Tozai,Osakajo-Kitazume,42,0,大阪城北詰
+LINE,Tozai,JRWest,H,0,0,東西線
+0x23,0x01,Tozai,Amagasaki,49,0,尼崎
+0x23,0x03,Tozai,Kashima,48,0,加島
+0x23,0x05,Tozai,Mitejima,47,0,御幣島
+0x23,0x07,Tozai,Ebie,46,0,海老江
+0x23,0x08,Tozai,Shin-Fukushima,45,0,新福島
+0x23,0x09,Tozai,Kita-Shinchi,44,0,北新地
+0x23,0x0B,Tozai,Osaka-Temmangu,43,0,大阪天満宮
+0x23,0x0D,Tozai,Osakajo-Kitazume,42,0,大阪城北詰
 
 LINE,Hakubi,JRWest,V,0,0,伯備線
 0x23,0x42,Hakubi,Kiyone,6,0,清音

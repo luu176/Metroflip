@@ -1,0 +1,3 @@
+LINE,Narita,JREast,JO,0,0,成田線
+0x28,0x10,Narita,Narita,35,0,成田
+0x28,0x12,Narita,Shisui,34,0,酒々井

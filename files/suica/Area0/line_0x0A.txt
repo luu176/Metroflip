@@ -1,4 +1,4 @@
-LINE,Kobe,JRWest,A,0,0,JR神戸線
+LINE,Kobe,JRWest,A,0,0,神戸線
 0x0A,0x02,Kobe,Hyogo,64,0,兵庫
 0x0A,0x03,Kobe,Shin-Nagata,65,0,新長田
 0x0A,0x04,Kobe,Takatori,66,0,鷹取
@@ -32,32 +32,32 @@ LINE,San'yo Main,JRWest,A,0,0,山陽本線
 0x0A,0x2B,San'yo Main,Kamigori,92,0,上郡
 
 LINE,San'yo MI-OY,JRWest,S,-1,0,山陽本線
-0x0A,0x2D,San'yo MI-OY,Mitsuishi,11,0,三石
-0x0A,0x2E,San'yo MI-OY,Yoshinaga,10,0,吉永
-0x0A,0x2F,San'yo MI-OY,Wake,9,0,和気
-0x0A,0x30,San'yo MI-OY,Kumayama,8,0,熊山
-0x0A,0x32,San'yo MI-OY,Mantomi,7,0,万富
-0x0A,0x34,San'yo MI-OY,Seto,6,0,瀬戸
-0x0A,0x35,San'yo MI-OY,Joto,5,0,上道
-0x0A,0x36,San'yo MI-OY,Higashi-Okayama,4,0,東岡山
-0x0A,0x37,San'yo MI-OY,Takashima,3,0,高島
-0x0A,0x38,San'yo MI-OY,Nishigawara,2,0,西川原
-0x0A,0x39,San'yo MI-OY,Okayama,1,0,岡山
+0x0A,0x2D,San'yo MI-OY,Mitsuishi,11,B,三石
+0x0A,0x2E,San'yo MI-OY,Yoshinaga,10,B,吉永
+0x0A,0x2F,San'yo MI-OY,Wake,9,B,和気
+0x0A,0x30,San'yo MI-OY,Kumayama,8,B,熊山
+0x0A,0x32,San'yo MI-OY,Mantomi,7,B,万富
+0x0A,0x34,San'yo MI-OY,Seto,6,B,瀬戸
+0x0A,0x35,San'yo MI-OY,Joto,5,B,上道
+0x0A,0x36,San'yo MI-OY,Higashi-Okayama,4,B,東岡山
+0x0A,0x37,San'yo MI-OY,Takashima,3,B,高島
+0x0A,0x38,San'yo MI-OY,Nishigawara,2,B,西川原
+0x0A,0x39,San'yo MI-OY,Okayama,1,B,岡山
 
 LINE,San'yo OY-FY,JRWest,W,-1,0,山陽本線
-0x0A,0x3A,San'yo OY-FY,Kitanagase,2,0,北長瀬
-0x0A,0x3B,San'yo OY-FY,Niwase,3,0,庭瀬
-0x0A,0x3C,San'yo OY-FY,Nakasho,4,0,中庄
-0x0A,0x3E,San'yo OY-FY,Kurashiki,5,0,倉敷
-0x0A,0x3F,San'yo OY-FY,Nishiachi,6,0,西阿知
-0x0A,0x41,San'yo OY-FY,Shin-Kurashiki,7,0,新倉敷
-0x0A,0x43,San'yo OY-FY,Konko,8,0,金光
-0x0A,0x44,San'yo OY-FY,Kamogata,9,0,鴨方
-0x0A,0x45,San'yo OY-FY,Satosho,10,0,里庄
-0x0A,0x47,San'yo OY-FY,Kasaoka,11,0,笠岡
-0x0A,0x48,San'yo OY-FY,Daimon,12,0,大門
-0x0A,0x49,San'yo OY-FY,Higashi-Fukuyama,13,0,東福山
-0x0A,0x4A,San'yo OY-FY,Fukuyama,14,0,福山
+0x0A,0x3A,San'yo OY-FY,Kitanagase,2,B,北長瀬
+0x0A,0x3B,San'yo OY-FY,Niwase,3,B,庭瀬
+0x0A,0x3C,San'yo OY-FY,Nakasho,4,B,中庄
+0x0A,0x3E,San'yo OY-FY,Kurashiki,5,B,倉敷
+0x0A,0x3F,San'yo OY-FY,Nishiachi,6,B,西阿知
+0x0A,0x41,San'yo OY-FY,Shin-Kurashiki,7,B,新倉敷
+0x0A,0x43,San'yo OY-FY,Konko,8,B,金光
+0x0A,0x44,San'yo OY-FY,Kamogata,9,B,鴨方
+0x0A,0x45,San'yo OY-FY,Satosho,10,B,里庄
+0x0A,0x47,San'yo OY-FY,Kasaoka,11,B,笠岡
+0x0A,0x48,San'yo OY-FY,Daimon,12,B,大門
+0x0A,0x49,San'yo OY-FY,Higashi-Fukuyama,13,B,東福山
+0x0A,0x4A,San'yo OY-FY,Fukuyama,14,B,福山
 
 LINE,San'yo FY-MH,JRWest,X,0,0,山陽本線
 0x0A,0x4C,San'yo FY-MH,Bingo-Akasaka,15,0,備後赤坂

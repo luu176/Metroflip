@@ -1,0 +1,5 @@
+LINE,Gotoji,JRKyushu,JJ,0,0,後藤寺線
+0x74,0x43,Gotoji,Kami-Mio,2,0,上三緒
+0x74,0x44,Gotoji,Shimo-Kamoo,3,0,下鴨生
+0x74,0x45,Gotoji,Chikuzen-Shonai,4,0,筑前庄内
+0x74,0x47,Gotoji,Funao,5,0,船尾

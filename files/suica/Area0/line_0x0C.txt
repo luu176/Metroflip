@@ -10,3 +10,5 @@ LINE,Osaka Loop,JRWest,O,-1,0,大阪環状線
 0x0C,0x09,Osaka Loop,Momodani,3,0,桃谷
 0x0C,0x0B,Osaka Loop,Teradacho,2,0,寺田町
 0x0C,0x0C,Osaka Loop,Tennoji,1,0,天王寺
+LINE,Kansai Main,JRCentral,CJ,0,0,関西本線
+0x0C,0xA9,Kansai Main,Kameyama,17,0,亀山

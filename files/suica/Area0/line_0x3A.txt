@@ -1,0 +1,3 @@
+LINE,Narita,JREast,JO,0,0,成田線
+0x3A,0x14,Narita,Narita Airport T2-3,36,0,空港第2ビル
+0x3A,0x16,Narita,Narita Airport T1,37,0,成田空港

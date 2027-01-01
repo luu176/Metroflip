@@ -21,6 +21,9 @@ LINE,East Tokaido,JREast,JT,0,0,東海道線
 0x01,0x29,East Tokaido,Yugawara,20,0,湯河原
 0x01,0x2B,East Tokaido,Atami,21,0,熱海
 ,,,,,
+LINE,Yokosuka,JREast,JO,0,0,横須賀線
+0x01,0x14,Yokosuka,Hodogaya,12,0,保土ヶ谷
+0x01,0x15,Yokosuka,Higashi-Totsuka,11,0,東戸塚
 LINE,Keihin Tohoku,JREast,JK,0,0,京浜東北線
 0x01,0x01,Keihin Tohoku,Tokyo,26,TYO,東京
 0x01,0x02,Keihin Tohoku,Yurakucho,25,0,有楽町
@@ -144,7 +147,7 @@ LINE,Biwako,JRWest,A,0,0,琵琶湖線
 0x01,0xCA,Biwako,Yamashina,30,0,山科
 0x01,0xCC,Biwako,Kyoto,31,0,京都
 ,,,,,
-LINE,Kyoto,JRWest,A,0,0,JR京都線
+LINE,Kyoto,JRWest,A,0,0,京都線
 0x01,0xCC,Kyoto,Kyoto,31,0,京都
 0x01,0xCD,Kyoto,Nishioji,32,0,西大路
 0x01,0xCF,Kyoto,Katsuragawa,33,0,桂川
@@ -163,7 +166,7 @@ LINE,Kyoto,JRWest,A,0,0,JR京都線
 0x01,0xE6,Kyoto,Shin-Osaka,46,0,新大阪
 0x01,0xE8,Kyoto,Osaka,47,0,大阪
 
-LINE,Kobe,JRWest,A,0,0,JR神戸線
+LINE,Kobe,JRWest,A,0,0,神戸線
 0x01,0xEA,Kobe,Tsukamoto,48,0,塚本
 0x01,0xEC,Kobe,Amagasaki,49,0,尼崎
 0x01,0xEE,Kobe,Tachibana,50,0,立花

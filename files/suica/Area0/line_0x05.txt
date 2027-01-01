@@ -85,4 +85,4 @@ LINE,Joban Local,JREast,JL,0,0,常磐緩行線
 0x05,0x13,Joban Local,Kita-Kashiwa,29,0,北柏
 0x05,0x15,Joban Local,Abiko,30,0,我孫子
 0x05,0x16,Joban Local,Tennodai,31,0,天王台
-0x05,0x18,Joban Local,Toride,32,,取手
+0x05,0x18,Joban Local,Toride,32,0,取手

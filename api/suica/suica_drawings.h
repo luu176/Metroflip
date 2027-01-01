@@ -24,6 +24,7 @@
 #define SUICA_FONT_STATION          APP_ASSETS_PATH("suica/fonts/station.bin")
 #define SUICA_VIEW_LOG              100 // Lower ids belong to the main app
 #define SUICA_OSAKA_METRO_CIRCLE    "1" // Station code column, "0" is a rectangle
+#define SUICA_BLACK_LETTERS         "B" // Station code column of JR West and JR Kyushu
 
 #define TERMINAL_NULL                     0x02
 #define TERMINAL_FARE_ADJUST_MACHINE      0x03
@@ -401,24 +402,40 @@ static void suica_draw_station_badge(
         canvas_set_color(canvas, ColorBlack);
         suica_draw_station_number(canvas, x + 14, 51, station);
         break;
-    case SuicaJRKyushu:
+    case SuicaJRKyushu: {
+        bool black_letters = furi_string_equal_str(station->jr_header, SUICA_BLACK_LETTERS);
         canvas_draw_rbox(canvas, x + 8, 22, 34, 34, 3);
         canvas_set_color(canvas, ColorWhite);
+        if(black_letters) {
+            canvas_draw_rbox(canvas, x + 10, 24, 30, 30, 2);
+            canvas_set_color(canvas, ColorBlack);
+        }
         canvas_set_font(canvas, FontPrimary);
         canvas_draw_str_aligned(
             canvas,
             x + 25 + line->logo_offset[0],
-            32 + line->logo_offset[1],
+            (black_letters ? 33 : 32) + line->logo_offset[1],
             AlignCenter,
             AlignBottom,
-            furi_string_get_cstr(station->jr_header));
-        canvas_draw_rbox(canvas, x + 10, 34, 30, 20, 2);
+            line->short_name);
+        if(black_letters) {
+            canvas_draw_box(canvas, x + 10, 34, 30, 20);
+            canvas_set_color(canvas, ColorWhite);
+            canvas_draw_rbox(canvas, x + 10, 36, 30, 18, 2);
+        } else {
+            canvas_draw_rbox(canvas, x + 10, 34, 30, 20, 2);
+        }
         canvas_set_color(canvas, ColorBlack);
-        suica_draw_station_number(canvas, x + 14, 51, station);
+        suica_draw_station_number(canvas, x + 14, black_letters ? 52 : 51, station);
         break;
+    }
     case SuicaJRWest:
-        canvas_draw_box(canvas, x + 7, 18, 36, 36);
+        canvas_draw_box(canvas, x + 5, 16, 40, 40);
         canvas_set_color(canvas, ColorWhite);
+        if(furi_string_equal_str(station->jr_header, SUICA_BLACK_LETTERS)) {
+            canvas_draw_box(canvas, x + 7, 18, 36, 36);
+            canvas_set_color(canvas, ColorBlack);
+        }
         canvas_set_custom_u8g2_font(canvas, u8g2_font_JRWest15);
         canvas_draw_str(
             canvas, x + 18 + line->logo_offset[0], 36 + line->logo_offset[1], line->short_name);

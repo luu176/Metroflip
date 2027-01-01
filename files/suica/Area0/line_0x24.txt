@@ -8,3 +8,10 @@ LINE,Geibi,JRWest,P,0,0,芸備線
 0x24,0x73,Geibi,Akiyaguchi,4,0,安芸矢口
 0x24,0x74,Geibi,Hesaka,3,0,戸坂
 0x24,0x75,Geibi,Yaga,2,0,矢賀
+LINE,Itsukaichi,JREast,JC,0,0,五日市線
+0x24,0x02,Itsukaichi,Kumagawa,81,0,熊川
+0x24,0x03,Itsukaichi,Higashi-Akiru,82,0,東秋留
+0x24,0x04,Itsukaichi,Akigawa,83,0,秋川
+0x24,0x06,Itsukaichi,Musashi-Hikida,84,0,武蔵引田
+0x24,0x07,Itsukaichi,Musashi-Masuko,85,0,武蔵増戸
+0x24,0x08,Itsukaichi,Musashi-Itsukaichi,86,0,武蔵五日市

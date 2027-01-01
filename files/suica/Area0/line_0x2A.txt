@@ -1,0 +1,7 @@
+LINE,Yokosuka,JREast,JO,0,0,横須賀線
+0x2A,0x0C,Yokosuka,Shin-Kawasaki,14,0,新川崎
+0x2A,0x0D,Yokosuka,Musashi-Kosugi,15,MKG,武蔵小杉
+0x2A,0x0E,Yokosuka,Nishi-Oi,16,0,西大井
+LINE,Sobu Rapid,JREast,JO,0,0,総武線快速
+0x2A,0x15,Sobu Rapid,Shin-Nihombashi,20,0,新日本橋
+0x2A,0x16,Sobu Rapid,Bakurocho,21,0,馬喰町
