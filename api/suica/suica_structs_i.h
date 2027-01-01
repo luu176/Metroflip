@@ -87,6 +87,7 @@ typedef struct {
     uint8_t minute;
     uint16_t balance;
     uint8_t history_type;
+    bool top_up; // Money was added, history_type says where
     uint16_t previous_balance;
     uint16_t balance_change;
     SuicaBalanceChangeSign balance_sign;

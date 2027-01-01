@@ -70,7 +70,9 @@
 #define PROCESSING_BUS_IRUCA_GENERAL            0x0F
 #define PROCESSING_REISSUE                      0x11
 #define PROCESSING_EXIT_PAYMENT                 0x13
-#define PROCESSING_AUTO_TOP_UP                  0x14
+#define PROCESSING_AUTO_TOP_UP                  0x14 // At the entry gate
+#define PROCESSING_AUTO_TOP_UP_EXIT             0x15
+#define PROCESSING_AUTO_TOP_UP_PITAPA           0x17
 #define PROCESSING_BUS_TOP_UP                   0x1F
 #define PROCESSING_SPECIAL_BUS_TICKET           0x23
 #define PROCESSING_MERCHANDISE_POS              0x46
@@ -1493,7 +1495,7 @@ static void suica_history_draw_callback(Canvas* canvas, void* model) {
         }
         break;
     case 1:
-        switch(my_model->history.history_type) {
+        switch(my_model->history.top_up ? SuicaHistoryTopUp : my_model->history.history_type) {
         case SuicaHistoryTrain:
             suica_draw_train_page_2(canvas, my_model->history, my_model);
             break;
@@ -1529,7 +1531,7 @@ static void suica_history_draw_callback(Canvas* canvas, void* model) {
 
     // Draw Top Left Icons
     canvas_draw_icon(canvas, 0, 0, &I_Suica_CardIcon);
-    switch(my_model->history.history_type) {
+    switch(my_model->history.top_up ? SuicaHistoryTopUp : my_model->history.history_type) {
     case SuicaHistoryTrain:
         canvas_draw_icon(canvas, 20, 0, &I_Suica_TrainIcon);
         break;

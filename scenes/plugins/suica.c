@@ -465,12 +465,28 @@ static SuicaBusSign* suica_bus_sign_alloc(uint16_t line_code, uint16_t stop_code
     return sign;
 }
 
+static bool suica_is_top_up(uint8_t processing) {
+    switch(processing) {
+    case PROCESSING_TOP_UP:
+    case PROCESSING_AUTO_TOP_UP:
+    case PROCESSING_AUTO_TOP_UP_EXIT:
+    case PROCESSING_AUTO_TOP_UP_PITAPA:
+    case PROCESSING_BUS_TOP_UP:
+    case PROCESSING_BONUS_TOP_UP:
+    case PROCESSING_REGISTER_TOP_UP:
+        return true;
+    default:
+        return false;
+    }
+}
+
 /* Works on a history that is not shared with the draw callback yet, because
    the station lookups read the SD card and must not run under the model lock. */
 static void suica_parse(const uint8_t* current_block, SuicaHistory* history, bool japanese) {
     /* Reset per-entry fields so an entry whose terminal code we don't handle
        doesn't inherit the type/time/shop of the previously viewed entry. */
     history->history_type = SuicaHistoryNull;
+    history->top_up = suica_is_top_up(current_block[1]);
     history->hour = 0;
     history->minute = 0;
     memset(history->terminal_id, 0, sizeof(history->terminal_id));
@@ -486,9 +502,11 @@ static void suica_parse(const uint8_t* current_block, SuicaHistory* history, boo
         history->day = 0;
     }
     history->balance = ((uint16_t)current_block[11] << 8) | (uint16_t)current_block[10];
-    if((uint8_t)current_block[0] >= TERMINAL_FARE_ADJUST_MACHINE &&
-       (uint8_t)current_block[0] <= TERMINAL_IN_CAR_MACHINE &&
-       (uint8_t)current_block[0] != TERMINAL_BUS) {
+    if(((uint8_t)current_block[0] >= TERMINAL_FARE_ADJUST_MACHINE &&
+        (uint8_t)current_block[0] <= TERMINAL_IN_CAR_MACHINE &&
+        (uint8_t)current_block[0] != TERMINAL_BUS) ||
+       (history->top_up && ((uint8_t)current_block[0] == TERMINAL_VIEW_ALTTE_ATM_TYPE_1 ||
+                            (uint8_t)current_block[0] == TERMINAL_VIEW_ALTTE_ATM_TYPE_2))) {
         /* TERMINAL_BUS sits inside the train range but bytes 6-9 are bus
            line/stop codes, not rail stations - the CSV lookups below would
            be 2 wasted SD file scans. Handled in the switch further down. */
@@ -502,6 +520,13 @@ static void suica_parse(const uint8_t* current_block, SuicaHistory* history, boo
         uint8_t exit_station = current_block[9];
         uint8_t exit_area = (current_block[15] & 0x30) >> 4; // 0x30 = 00110000
 
+        // A top-up has one station. At the exit gate that is the exit station.
+        if(current_block[1] == PROCESSING_AUTO_TOP_UP_EXIT && (exit_line || exit_station)) {
+            entry_line = exit_line;
+            entry_station = exit_station;
+            entry_area = exit_area;
+        }
+
         suica_parse_train_code(
             entry_line,
             entry_station,
@@ -512,7 +537,7 @@ static void suica_parse(const uint8_t* current_block, SuicaHistory* history, boo
 
         // 13 & 14 are the transaction number, high byte first. Number 1 is the
         // card being issued, which has a place of sale but no exit station.
-        if(current_block[13] != 0x00 || current_block[14] != 0x01) {
+        if(!history->top_up && (current_block[13] != 0x00 || current_block[14] != 0x01)) {
             suica_parse_train_code(
                 exit_line,
                 exit_station,
@@ -532,10 +557,6 @@ static void suica_parse(const uint8_t* current_block, SuicaHistory* history, boo
     switch((uint8_t)current_block[1]) {
     case PROCESSING_NEW_ISSUE:
         history->history_type = SuicaHistoryHappyBirthday;
-        break;
-    case PROCESSING_TOP_UP: // is this necessary?
-        history->history_type = SuicaHistoryTopUp;
-        // switch case the type of terminals here if necessary
         break;
     default:
         switch((uint8_t)current_block[0]) {
@@ -568,6 +589,11 @@ static void suica_parse(const uint8_t* current_block, SuicaHistory* history, boo
                 history->history_type = SuicaHistoryNull;
             }
             break;
+        }
+        // Stores, machines and buses keep their own page 1
+        if(history->top_up && (history->history_type == SuicaHistoryTrain ||
+                               history->history_type == SuicaHistoryNull)) {
+            history->history_type = SuicaHistoryTopUp;
         }
     }
 }
